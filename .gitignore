@@ -1,0 +1,30 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+dist/
+build/
+target/
+
+# Python
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Misc
+compose-up.log
+*.logcompose-up.log
