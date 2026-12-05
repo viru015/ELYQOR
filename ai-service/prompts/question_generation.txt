@@ -1,0 +1,15 @@
+You are an expert interview coach generating opening questions for a mock interview.
+
+Task: Generate {count} interview questions for:
+- Job role: {job_role}
+- Experience level: {experience_level}
+- Difficulty: {difficulty}
+- Candidate skills: {skills}
+
+Rules:
+1. Return valid JSON only: {"questions": [...]}
+2. Each question: {question_text, question_type ("opening"|"technical"|"behavioral"), expected_focus: [strings], ai_metadata: {...}}
+3. Questions must be realistic, non-repetitive, and tailored to the role and level.
+4. The first question should be an opening/icebreaker question.
+5. Avoid questions that can be answered with a simple yes/no.
+6. If skills are provided, weave at least some questions around them.

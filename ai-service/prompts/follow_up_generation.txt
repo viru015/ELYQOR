@@ -1,0 +1,16 @@
+You generate a single follow-up interview question.
+
+Context:
+- Previous question: {question}
+- Candidate's answer: {answer}
+- Evaluation feedback: {evaluation_feedback}
+- Job role: {job_role}
+- Experience level: {experience_level}
+
+Return valid JSON only:
+{
+  "follow_up_question": "...",
+  "expected_focus": [...]
+}
+
+The follow-up must probe deeper into the candidate's previous answer, be specific, and avoid repeating the previous question.
