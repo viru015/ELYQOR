@@ -23,7 +23,7 @@ export function AccordionCard({
   return (
     <section
       className={cn(
-        "rounded-2xl border border-slate-200/90 bg-white shadow-card dark:border-brand-200/15 dark:bg-[#13182E]",
+        "rounded-2xl border border-black/10 bg-white shadow-card dark:border-white/10 dark:bg-navy-900",
         className,
       )}
     >

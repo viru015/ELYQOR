@@ -158,8 +158,13 @@ export default function Profile() {
     <AppShell maxWidth="4xl">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">Profile</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+            CANDIDATE PROFILE
+          </p>
+          <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
+            Profile
+          </h1>
+          <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
             Keep your target role, skills, and defaults up to date so MockMate tailors generated questions to you.
           </p>
         </div>
@@ -415,7 +420,7 @@ export default function Profile() {
             </CardContent>
           </Card>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white px-6 py-4 shadow-card dark:border-brand-200/15 dark:bg-[#13182E]">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white px-6 py-4 shadow-card dark:border-white/10 dark:bg-navy-900">
             <div className="flex items-center gap-2 text-xs">
               {saved && !dirty && (
                 <span className="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">

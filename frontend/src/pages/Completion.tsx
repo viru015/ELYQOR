@@ -91,10 +91,13 @@ export default function Completion() {
                 <Badge variant="primary">Real-Time Voice</Badge>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+              SESSION COMPLETE
+            </p>
+            <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
               Interview complete
             </h1>
-            <p className="mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-2 max-w-lg text-sm text-ink-500 dark:text-slate-300">
               Your answers for <strong className="text-slate-900 dark:text-white">{interview.jobRole}</strong>{" "}
               ({interview.experienceLevel} · {interview.difficulty}) have been evaluated and saved.
             </p>

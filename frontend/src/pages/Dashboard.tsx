@@ -102,16 +102,16 @@ export default function Dashboard() {
 
   return (
     <AppShell>
-      {/* Welcome / Header */}
-      <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card dark:border-brand-200/15 dark:bg-[#13182E] sm:flex-row sm:items-center sm:justify-between">
+      {/* Cofounder Editorial Welcome Header */}
+      <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-6 shadow-card dark:border-white/10 dark:bg-navy-900 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-brand-500 dark:text-brand-300">
-            Hello, {firstName}
+          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+            WORKSPACE · {firstName}
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
             Dashboard
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
             {profile?.targetRole
               ? `Preparing for ${profile.targetRole}${profile.experienceLevel ? ` · ${profile.experienceLevel} level` : ""}.`
               : "Track your interview performance, spot focus areas, and launch new practice sessions."}
@@ -298,14 +298,14 @@ export default function Dashboard() {
               </div>
 
               {/* Recommended Next Interview Banner */}
-              <Card className="border-brand-200/80 bg-brand-50/40 dark:border-brand-400/20 dark:bg-brand-500/[0.07]">
+              <Card className="bg-grid-paper border-black/10 bg-white dark:border-white/15 dark:bg-navy-900">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-card">
                       <Target className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-300">
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-brand-600 dark:text-brand-300">
                         Recommended next interview
                       </p>
                       {inProgressSession ? (
@@ -544,23 +544,25 @@ function StatCard({
     <Card padding="sm" className="flex flex-col justify-between">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400 dark:text-slate-400">
+            {title}
+          </p>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="tabular-nums text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            <span className="font-mono tabular-nums text-2xl font-medium text-ink-900 dark:text-white sm:text-3xl">
               {value}
             </span>
             {suffix && (
-              <span className="text-xs font-medium text-slate-400 dark:text-slate-500">{suffix}</span>
+              <span className="font-mono text-xs text-ink-400 dark:text-slate-500">{suffix}</span>
             )}
           </div>
         </div>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-500 dark:bg-brand-500/20 dark:text-brand-300">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-paper-50 text-ink-700 dark:border-white/10 dark:bg-white/5 dark:text-brand-300">
           {icon}
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
         {subtitle && (
-          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>
+          <p className="truncate text-[11px] text-ink-500 dark:text-slate-400">{subtitle}</p>
         )}
         {badge}
       </div>

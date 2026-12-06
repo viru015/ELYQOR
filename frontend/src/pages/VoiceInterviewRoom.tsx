@@ -10,18 +10,20 @@ import {
   PhoneOff,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   Volume2,
   Wifi,
   WifiOff,
 } from "lucide-react";
 import { BrandMark, ThemeToggle } from "@/components/layout/Navbar";
+import { LocalCameraPreview } from "@/components/media/LocalCameraPreview";
+import { AiSpeakingOrb } from "@/components/voice/AiSpeakingOrb";
 import { Button, cn } from "@/components/ui/Button";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { ErrorBanner, PageLoader } from "@/components/ui/States";
 import { AudioWaveform } from "@/components/voice/AudioWaveform";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalCamera } from "@/hooks/useLocalCamera";
 import {
   apiCompleteVoiceSession,
   apiCreateVoiceSession,
@@ -130,6 +132,7 @@ export default function VoiceInterviewRoom() {
   const timerExpiredRef = useRef(false);
   const startingRef = useRef(false);
   const completingRef = useRef(false);
+  const camera = useLocalCamera({ autoStart: true });
 
   const voice = useRealtimeVoice({
     interviewId: id ?? "",
@@ -245,6 +248,7 @@ export default function VoiceInterviewRoom() {
         if (session?.sessionId) {
           await apiCompleteVoiceSession(id, session.sessionId, entries, reason);
         }
+        camera.stopCamera();
         setConfirmEndOpen(false);
         toast({
           type: "success",
@@ -259,7 +263,7 @@ export default function VoiceInterviewRoom() {
         setCompleting(false);
       }
     },
-    [id, navigate, session?.sessionId, toast, voice],
+    [camera, id, navigate, session?.sessionId, toast, voice],
   );
 
   useEffect(() => {
@@ -356,7 +360,7 @@ export default function VoiceInterviewRoom() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-4">
             <Link to="/dashboard" className="shrink-0" aria-label="Back to dashboard">
-              <BrandMark size="sm" />
+              <BrandMark size="sm" tone="light" />
             </Link>
             <div className="hidden h-5 w-px bg-white/15 sm:block" aria-hidden="true" />
             <div className="hidden min-w-0 sm:block">
@@ -377,7 +381,7 @@ export default function VoiceInterviewRoom() {
               {connMeta.label}
             </Badge>
 
-            <Badge variant="navy" className="tabular-nums">
+            <Badge variant="navy" className="shrink-0 whitespace-nowrap tabular-nums">
               Q{activeQuestionDisplay} / {interview.maxQuestions}
             </Badge>
 
@@ -396,7 +400,7 @@ export default function VoiceInterviewRoom() {
               </span>
             </div>
 
-            <ThemeToggle />
+            <ThemeToggle tone="light" />
 
             <Button
               variant="destructive"
@@ -415,7 +419,7 @@ export default function VoiceInterviewRoom() {
       <main className="relative flex flex-1 flex-col items-center justify-between overflow-hidden px-4 py-8 sm:px-6 lg:px-8">
         <div className="hero-radial-glow pointer-events-none absolute inset-0" aria-hidden="true" />
 
-        <div className="relative z-10 w-full max-w-4xl space-y-6">
+        <div className="relative z-10 w-full max-w-6xl space-y-6">
           {/* Active Provider + Permission Status Badges */}
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Badge variant={connMeta.variant} className="sm:hidden">
@@ -513,35 +517,16 @@ export default function VoiceInterviewRoom() {
             </div>
           )}
 
-          {/* Central AI Interviewer Stage */}
-          <div className="flex flex-col items-center rounded-3xl border border-white/10 bg-navy-900/75 px-6 py-10 text-center shadow-elevated backdrop-blur-md sm:px-10 sm:py-12">
-            <div className="relative flex items-center justify-center">
-              {voice.turnState === "ai_speaking" && (
-                <>
-                  <span
-                    className="absolute h-36 w-36 animate-ping rounded-full bg-brand-500/20"
-                    aria-hidden="true"
-                  />
-                  <span
-                    className="absolute h-32 w-32 rounded-full bg-brand-500/25 blur-md transition-transform"
-                    style={{ transform: `scale(${1 + voice.aiAudioLevel * 0.28})` }}
-                    aria-hidden="true"
-                  />
-                </>
-              )}
-              <div
-                className={cn(
-                  "relative flex h-24 w-24 items-center justify-center rounded-full border-2 transition-all duration-200 sm:h-28 sm:w-28",
-                  voice.turnState === "ai_speaking"
-                    ? "border-brand-300 bg-brand-500 shadow-glow"
-                    : voice.turnState === "listening"
-                      ? "border-emerald-400/70 bg-navy-800"
-                      : "border-white/20 bg-navy-800",
-                )}
-              >
-                <Sparkles className="h-10 w-10 text-white" aria-hidden="true" />
-              </div>
-            </div>
+          {/* Central AI Interviewer Stage + Persistent Local Camera Studio */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="flex flex-col items-center rounded-3xl border border-white/15 bg-navy-900/80 px-6 py-9 text-center shadow-elevated backdrop-blur-md sm:px-10 sm:py-11 lg:col-span-8">
+              <AiSpeakingOrb
+                turnState={voice.turnState}
+                connectionState={voice.connectionState}
+                aiAudioLevel={voice.aiAudioLevel}
+                micAudioLevel={voice.micAudioLevel}
+                isMuted={voice.isMuted}
+              />
 
             <h1 className="mt-6 text-xl font-bold text-white sm:text-2xl">
               MockMate AI Interviewer
@@ -678,6 +663,43 @@ export default function VoiceInterviewRoom() {
                 <p className="mt-1 text-sm leading-relaxed text-slate-100">{latestAiPrompt}</p>
               </div>
             )}
+            </div>
+
+            {/* Persistent Local Webcam Preview & Studio Telemetry */}
+            <aside className="space-y-4 lg:col-span-4">
+              <LocalCameraPreview
+                variant="studio"
+                stream={camera.stream}
+                status={camera.status}
+                permission={camera.permission}
+                deviceLabel={camera.deviceLabel}
+                error={camera.error}
+                onStart={() => void camera.startCamera()}
+                onStop={camera.stopCamera}
+              />
+
+              <div className="rounded-2xl border border-white/10 bg-navy-900/75 p-4 text-xs text-slate-300 backdrop-blur-md">
+                <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                  STUDIO STATUS
+                </p>
+                <dl className="mt-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-slate-400">Question turn</dt>
+                    <dd className="font-mono font-semibold text-white">
+                      {activeQuestionDisplay} / {interview.maxQuestions}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-slate-400">Transcript turns</dt>
+                    <dd className="font-mono font-semibold text-white">{voice.transcript.length}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-slate-400">Video upload</dt>
+                    <dd className="font-mono text-emerald-300">Disabled (local)</dd>
+                  </div>
+                </dl>
+              </div>
+            </aside>
           </div>
 
           {/* Optional Collapsible Live Captions / Transcript */}

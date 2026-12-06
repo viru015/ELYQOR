@@ -54,7 +54,7 @@ export function Input({
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            "flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-xs transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-brand-200/15 dark:bg-navy-900 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-400/20",
+            "flex h-10 w-full rounded-xl border border-black/15 bg-white px-3.5 text-sm text-ink-900 shadow-xs transition-colors placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-paper-100 disabled:text-ink-500 dark:border-white/15 dark:bg-navy-900 dark:text-paper-100 dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-400/20",
             icon && "pl-10",
             hasRightControl && "pr-10",
             error && "border-red-500 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500/70",
@@ -133,7 +133,7 @@ export function TextArea({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         className={cn(
-          "flex w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-brand-200/15 dark:bg-navy-900 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-400/20",
+          "flex w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-ink-900 shadow-xs transition-colors placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-paper-100 dark:border-white/15 dark:bg-navy-900 dark:text-paper-100 dark:placeholder:text-slate-500 dark:focus:border-brand-400 dark:focus:ring-brand-400/20",
           error && "border-red-500 focus:border-red-500 focus:ring-red-500/20 dark:border-red-500/70",
           className,
         )}
@@ -168,7 +168,7 @@ export function Select({ label, error, hint, options, className, id, ...props }:
         id={fieldId}
         aria-invalid={Boolean(error)}
         className={cn(
-          "flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-xs transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-brand-200/15 dark:bg-navy-900 dark:text-white dark:focus:border-brand-400 dark:focus:ring-brand-400/20",
+          "flex h-10 w-full rounded-xl border border-black/15 bg-white px-3.5 text-sm text-ink-900 shadow-xs transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-white/15 dark:bg-navy-900 dark:text-paper-100 dark:focus:border-brand-400 dark:focus:ring-brand-400/20",
           error && "border-red-500",
           className,
         )}

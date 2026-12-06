@@ -23,8 +23,8 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
       Object.defineProperty(navigator, "mediaDevices", {
         configurable: true,
         value: {
-          getUserMedia: async () => {
-            if (!win.__voiceReadyDispatched) {
+          getUserMedia: async (constraints?: MediaStreamConstraints) => {
+            if (constraints?.audio && !win.__voiceReadyDispatched) {
               win.__micCalledBeforeReady = true;
             }
             const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;

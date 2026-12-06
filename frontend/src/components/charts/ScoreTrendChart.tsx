@@ -48,8 +48,8 @@ export function ScoreTrendChart({ points }: { points: ProgressPoint[] }) {
         >
           <defs>
             <linearGradient id="mockmateScoreGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#5066D2" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#5066D2" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#1E8EE8" stopOpacity="0.26" />
+              <stop offset="100%" stopColor="#1E8EE8" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
@@ -64,13 +64,13 @@ export function ScoreTrendChart({ points }: { points: ProgressPoint[] }) {
                   y2={y}
                   stroke="currentColor"
                   strokeDasharray="3 4"
-                  className="text-slate-200 dark:text-white/10"
+                  className="text-black/10 dark:text-white/10"
                 />
                 <text
                   x={padX - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  className="fill-slate-400 text-[10px] tabular-nums dark:fill-slate-500"
+                  className="fill-ink-400 font-mono text-[10px] tabular-nums dark:fill-slate-500"
                 >
                   {tick}
                 </text>
@@ -83,7 +83,7 @@ export function ScoreTrendChart({ points }: { points: ProgressPoint[] }) {
             <path
               d={linePath}
               fill="none"
-              stroke="#5066D2"
+              stroke="#1E8EE8"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"

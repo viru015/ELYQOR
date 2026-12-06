@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BrandMark, ThemeToggle } from "@/components/layout/Navbar";
+import { LocalCameraPreview } from "@/components/media/LocalCameraPreview";
 import { Button, cn } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { TextArea } from "@/components/ui/Input";
@@ -20,6 +21,7 @@ import { ConfirmDialog } from "@/components/ui/Dialog";
 import { ErrorBanner, PageLoader } from "@/components/ui/States";
 import { EvaluationPanel } from "@/components/evaluation/EvaluationPanel";
 import { useToast } from "@/components/ui/Toast";
+import { useLocalCamera } from "@/hooks/useLocalCamera";
 import {
   apiEndInterview,
   apiGetInterview,
@@ -88,6 +90,7 @@ export default function InterviewRoom() {
 
   const submittingRef = useRef(false);
   const timerEndedRef = useRef(false);
+  const camera = useLocalCamera({ autoStart: true });
 
   const loadSession = useCallback(async () => {
     if (!id) return;
@@ -164,6 +167,7 @@ export default function InterviewRoom() {
     setError("");
     try {
       await apiEndInterview(id);
+      camera.stopCamera();
       setConfirmEndOpen(false);
       navigate(`/completion/${id}`, { replace: true });
     } catch (err) {
@@ -258,6 +262,7 @@ export default function InterviewRoom() {
   const handleContinue = async () => {
     if (advancing) return;
     if (interviewCompleted) {
+      camera.stopCamera();
       navigate(`/completion/${id}`, { replace: true });
       return;
     }
@@ -300,6 +305,7 @@ export default function InterviewRoom() {
     } finally {
       setAdvancing(false);
     }
+    camera.stopCamera();
     navigate(`/completion/${id}`, { replace: true });
   };
 
@@ -343,7 +349,7 @@ export default function InterviewRoom() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-4">
             <Link to="/dashboard" className="shrink-0" aria-label="Return to dashboard">
-              <BrandMark size="sm" />
+              <BrandMark size="sm" tone="light" />
             </Link>
             <div className="hidden h-5 w-px bg-white/15 sm:block" aria-hidden="true" />
             <div className="hidden min-w-0 sm:block">
@@ -370,7 +376,7 @@ export default function InterviewRoom() {
               </span>
             </div>
 
-            <ThemeToggle />
+            <ThemeToggle tone="light" />
 
             <Button
               variant="dangerOutline"
@@ -557,8 +563,18 @@ export default function InterviewRoom() {
             )}
           </div>
 
-          {/* Right Session Progress / Transcript Drawer (Genia-inspired) */}
+          {/* Right Session Progress / Local Camera & Transcript Drawer */}
           <aside className="space-y-4 lg:col-span-4">
+            <LocalCameraPreview
+              compact
+              stream={camera.stream}
+              status={camera.status}
+              permission={camera.permission}
+              deviceLabel={camera.deviceLabel}
+              error={camera.error}
+              onStart={() => void camera.startCamera()}
+              onStop={camera.stopCamera}
+            />
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm">

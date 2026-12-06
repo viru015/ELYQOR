@@ -16,23 +16,40 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { Button, cn } from "@/components/ui/Button";
 
-export function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
+export function BrandMark({
+  size = "md",
+  tone = "auto",
+}: {
+  size?: "sm" | "md";
+  tone?: "auto" | "light";
+}) {
+  const isLightOnly = tone === "light";
   return (
     <span className="inline-flex items-center gap-2.5">
       <span
         className={cn(
-          "inline-flex items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm",
+          "inline-flex items-center justify-center rounded-lg shadow-sm",
+          isLightOnly
+            ? "bg-white text-ink-900"
+            : "bg-ink-900 text-white dark:bg-brand-500 dark:text-white",
           size === "sm" ? "h-7 w-7" : "h-8 w-8",
         )}
       >
         <Sparkles className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden="true" />
       </span>
-      <span className="text-lg font-bold tracking-tight text-white">MockMate</span>
+      <span
+        className={cn(
+          "text-[17px] font-semibold tracking-tight",
+          isLightOnly ? "text-white" : "text-ink-900 dark:text-white",
+        )}
+      >
+        MockMate
+      </span>
     </span>
   );
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ tone = "auto" }: { tone?: "auto" | "light" }) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -41,6 +58,7 @@ export function ThemeToggle() {
   }, []);
 
   const isDark = mounted && resolvedTheme === "dark";
+  const lightGlass = tone === "light";
 
   return (
     <button
@@ -48,7 +66,12 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
       title={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+      className={cn(
+        "inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors",
+        lightGlass
+          ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
+          : "border-black/10 bg-white text-ink-600 hover:bg-paper-100 hover:text-ink-900 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white",
+      )}
     >
       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
     </button>
@@ -66,43 +89,81 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (variant !== "landing") return;
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [variant]);
+
+  const overSkyHero = variant === "landing" && !scrolled;
+
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-white/10 bg-navy-900/95 backdrop-blur-md">
+    <header
+      className={cn(
+        "no-print sticky top-0 z-30 transition-colors duration-200",
+        overSkyHero
+          ? "border-b border-white/15 bg-[#1b86de]/90 text-white backdrop-blur-md"
+          : "border-b border-black/10 bg-paper-100/90 text-ink-900 backdrop-blur-md dark:border-white/10 dark:bg-navy-900/95 dark:text-white",
+      )}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-8">
           <Link to={user ? "/dashboard" : "/"} className="focus-visible:rounded-lg">
-            <BrandMark />
+            <BrandMark tone={overSkyHero ? "light" : "auto"} />
           </Link>
 
           {variant === "landing" ? (
-            <nav aria-label="Landing sections" className="hidden items-center gap-6 lg:flex">
+            <nav
+              aria-label="Landing sections"
+              className={cn(
+                "hidden items-center divide-x rounded-lg border px-1 py-1 lg:flex",
+                overSkyHero
+                  ? "divide-white/20 border-white/25 bg-white/15 text-white backdrop-blur-md"
+                  : "divide-black/10 border-black/10 bg-white/80 text-ink-600 shadow-card dark:divide-white/10 dark:border-white/10 dark:bg-white/5 dark:text-slate-300",
+              )}
+            >
               <a
                 href="#features"
-                className="text-sm font-medium text-slate-300 transition-colors hover:text-white"
+                className={cn(
+                  "px-3 py-1 text-xs font-medium transition-colors",
+                  overSkyHero ? "hover:text-white/80" : "hover:text-ink-900 dark:hover:text-white",
+                )}
               >
-                Features
+                Capabilities
               </a>
               <a
                 href="#how-it-works"
-                className="text-sm font-medium text-slate-300 transition-colors hover:text-white"
+                className={cn(
+                  "px-3 py-1 text-xs font-medium transition-colors",
+                  overSkyHero ? "hover:text-white/80" : "hover:text-ink-900 dark:hover:text-white",
+                )}
               >
-                How it works
+                Workflow
               </a>
               <a
                 href="#evaluation"
-                className="text-sm font-medium text-slate-300 transition-colors hover:text-white"
+                className={cn(
+                  "px-3 py-1 text-xs font-medium transition-colors",
+                  overSkyHero ? "hover:text-white/80" : "hover:text-ink-900 dark:hover:text-white",
+                )}
               >
-                AI Evaluation
+                Scoring Rubric
               </a>
             </nav>
           ) : (
             user && (
-              <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+              <nav
+                aria-label="Primary navigation"
+                className="hidden items-center gap-1 rounded-xl border border-black/10 bg-white/85 p-1 shadow-card dark:border-white/10 dark:bg-white/[0.04] lg:flex"
+              >
                 {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
                   const active = location.pathname === to;
                   return (
@@ -110,13 +171,13 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                       key={to}
                       to={to}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                        "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                         active
-                          ? "bg-brand-500/25 text-white"
-                          : "text-slate-300 hover:bg-white/10 hover:text-white",
+                          ? "bg-ink-900 text-white shadow-xs dark:bg-brand-500 dark:text-white"
+                          : "text-ink-600 hover:bg-paper-100 hover:text-ink-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white",
                       )}
                     >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                       {label}
                     </Link>
                   );
@@ -126,22 +187,31 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
           )}
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle tone={overSkyHero ? "light" : "auto"} />
 
           {user ? (
-            <div className="hidden items-center gap-2.5 lg:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10"
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  overSkyHero
+                    ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
+                    : "border-black/10 bg-white text-ink-700 hover:bg-paper-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10",
+                )}
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-500 text-[11px] font-bold text-white">
+                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-brand-500 text-[11px] font-semibold text-white">
                   {(user.fullName || user.email).charAt(0).toUpperCase()}
                 </span>
                 <span className="max-w-[140px] truncate">{user.fullName || user.email}</span>
               </Link>
               {variant === "landing" && (
-                <Button size="sm" asChild>
+                <Button
+                  size="sm"
+                  asChild
+                  className={overSkyHero ? "bg-white text-ink-950 hover:bg-paper-100 dark:bg-white dark:text-ink-950" : undefined}
+                >
                   <Link to="/dashboard">Go to Dashboard</Link>
                 </Button>
               )}
@@ -150,21 +220,35 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                 onClick={logout}
                 aria-label="Sign out"
                 title="Sign out"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors",
+                  overSkyHero
+                    ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
+                    : "border-black/10 bg-white text-ink-600 hover:bg-paper-100 hover:text-ink-900 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white",
+                )}
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign out</span>
               </button>
             </div>
           ) : (
-            <div className="hidden items-center gap-2.5 lg:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <Link
                 to="/login"
-                className="rounded-xl px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                className={cn(
+                  "rounded-lg px-3.5 py-2 text-xs font-medium transition-colors",
+                  overSkyHero
+                    ? "text-white hover:bg-white/15"
+                    : "text-ink-600 hover:bg-black/[0.04] hover:text-ink-900 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white",
+                )}
               >
                 Sign in
               </Link>
-              <Button size="sm" asChild>
+              <Button
+                size="sm"
+                asChild
+                className={overSkyHero ? "bg-white text-ink-950 hover:bg-paper-100 dark:bg-white dark:text-ink-950" : undefined}
+              >
                 <Link to="/register">Get started</Link>
               </Button>
             </div>
@@ -175,7 +259,12 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
             onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 lg:hidden"
+            className={cn(
+              "inline-flex h-9 w-9 items-center justify-center rounded-lg border lg:hidden",
+              overSkyHero
+                ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
+                : "border-black/10 bg-white text-ink-700 hover:bg-paper-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15",
+            )}
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -183,20 +272,39 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-white/10 bg-navy-900 px-4 py-4 lg:hidden">
+        <div
+          className={cn(
+            "border-t px-4 py-4 lg:hidden",
+            overSkyHero
+              ? "border-white/15 bg-[#1b86de] text-white"
+              : "border-black/10 bg-paper-50 text-ink-900 dark:border-white/10 dark:bg-navy-900 dark:text-white",
+          )}
+        >
           {variant === "landing" && !user ? (
             <div className="flex flex-col gap-2">
-              <a href="#features" onClick={() => setMobileOpen(false)} className="rounded-xl px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
-                Features
+              <a
+                href="#features"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm hover:bg-black/[0.04] dark:hover:bg-white/10"
+              >
+                Capabilities
               </a>
-              <a href="#how-it-works" onClick={() => setMobileOpen(false)} className="rounded-xl px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
-                How it works
+              <a
+                href="#how-it-works"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm hover:bg-black/[0.04] dark:hover:bg-white/10"
+              >
+                Workflow
               </a>
-              <a href="#evaluation" onClick={() => setMobileOpen(false)} className="rounded-xl px-3 py-2 text-sm text-slate-200 hover:bg-white/10">
-                AI Evaluation
+              <a
+                href="#evaluation"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm hover:bg-black/[0.04] dark:hover:bg-white/10"
+              >
+                Scoring Rubric
               </a>
-              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
-                <Button variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10" asChild>
+              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-black/10 pt-3 dark:border-white/10">
+                <Button variant="outline" asChild>
                   <Link to="/login">Sign in</Link>
                 </Button>
                 <Button asChild>
@@ -215,8 +323,10 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                         key={to}
                         to={to}
                         className={cn(
-                          "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium",
-                          active ? "bg-brand-500/25 text-white" : "text-slate-300 hover:bg-white/10",
+                          "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium",
+                          active
+                            ? "bg-ink-900 text-white dark:bg-brand-500"
+                            : "text-ink-700 hover:bg-black/[0.04] dark:text-slate-300 dark:hover:bg-white/10",
                         )}
                       >
                         <Icon className="h-4 w-4" />
@@ -227,7 +337,7 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                   <button
                     type="button"
                     onClick={logout}
-                    className="mt-2 flex items-center gap-2.5 rounded-xl border border-white/10 px-3 py-2.5 text-sm font-medium text-red-300 hover:bg-white/5"
+                    className="mt-2 flex items-center gap-2.5 rounded-lg border border-black/10 px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-white/10 dark:text-red-300 dark:hover:bg-white/5"
                   >
                     <LogOut className="h-4 w-4" />
                     Sign out
@@ -235,7 +345,7 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                 </>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" className="border-white/20 bg-white/5 text-white" asChild>
+                  <Button variant="outline" asChild>
                     <Link to="/login">Sign in</Link>
                   </Button>
                   <Button asChild>

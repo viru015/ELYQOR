@@ -203,13 +203,13 @@ export default function InterviewConfig() {
   return (
     <AppShell maxWidth="5xl">
       <div className="mb-8">
-        <Badge variant="primary" className="mb-2">
-          Session Setup
-        </Badge>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+          SESSION SETUP · STEP 01
+        </p>
+        <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
           Configure your mock interview
         </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
           Tailor role, seniority, difficulty, and pacing. MockMate generates opening questions and adaptive follow-ups from your settings.
         </p>
       </div>
@@ -568,7 +568,7 @@ export default function InterviewConfig() {
         {/* Summary & Start CTA */}
         <div className="lg:col-span-4">
           <div className="sticky top-24 space-y-4">
-            <Card className="border-brand-200/80 dark:border-brand-400/25">
+            <Card className="border-black/15 dark:border-white/15">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Sparkles className="h-4 w-4 text-brand-500" aria-hidden="true" />

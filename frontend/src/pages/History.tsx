@@ -98,10 +98,13 @@ export default function History() {
     <AppShell>
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+            SESSION ARCHIVE
+          </p>
+          <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
             Interview history
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
             Review past attempts, inspect detailed AI reports, or resume in-progress sessions.
           </p>
         </div>

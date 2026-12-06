@@ -62,40 +62,40 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
-      <Navbar variant="landing" />
+    <div className="bg-grid-paper min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
+      <Navbar variant="app" />
       <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
-        <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-elevated dark:border-brand-200/15 dark:bg-[#13182E] md:grid-cols-12">
-          <div className="relative hidden flex-col justify-between bg-navy-900 p-8 text-white md:col-span-5 md:flex">
-            <div className="hero-radial-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-black/10 bg-white shadow-elevated dark:border-white/15 dark:bg-navy-900 md:grid-cols-12">
+          <div className="cofounder-sky-band relative hidden flex-col justify-between p-8 text-white md:col-span-5 md:flex">
             <div className="relative">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">
-                MockMate Workspace
+              <p className="font-mono text-[11px] uppercase tracking-wider text-white/80">
+                MOCKMATE WORKSPACE
               </p>
-              <h2 className="mt-3 text-2xl font-bold leading-snug text-white">
+              <h2 className="mt-3 text-2xl font-medium leading-snug text-white">
                 Pick up right where you left off.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                Review past interview reports, inspect weak areas, and launch your next targeted practice session.
+              <p className="mt-3 text-sm leading-relaxed text-white/85">
+                Review past interview reports, inspect weak areas, and launch your next practice session.
               </p>
             </div>
-            <ul className="relative space-y-2.5 text-xs text-slate-300">
+            <ul className="relative space-y-2.5 text-xs text-white/90">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Instant AI answer scoring
+                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Structured AI answer scoring
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Full question-wise reports
+                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Voice Studio & local camera check
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Score progress over time
+                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Full question-wise reports
               </li>
             </ul>
           </div>
 
           <Card padding="lg" className="border-0 rounded-none shadow-none md:col-span-7">
             <div className="mb-6">
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Welcome back</h1>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">SIGN IN</p>
+              <h1 className="mt-1 text-2xl font-medium text-ink-900 dark:text-white">Welcome back</h1>
+              <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
                 Sign in to your MockMate account to continue practicing.
               </p>
             </div>
@@ -152,13 +152,13 @@ export default function Login() {
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-6 text-center text-sm text-ink-500 dark:text-slate-400">
               Don&apos;t have an account?{" "}
               <Link
                 to="/register"
-                className="font-semibold text-brand-500 hover:text-brand-600 hover:underline dark:text-brand-300"
+                className="font-semibold text-brand-600 hover:underline dark:text-brand-300"
               >
-                Create one
+                Create one free
               </Link>
             </p>
           </Card>
