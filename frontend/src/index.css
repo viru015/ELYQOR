@@ -2,39 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
-
 @layer base {
+  :root {
+    --mm-bg: #f8fafc;
+    --mm-surface: #ffffff;
+    --mm-surface-muted: #f1f5f9;
+    --mm-border: #e2e8f0;
+    --mm-text: #0f172a;
+    --mm-text-muted: #64748b;
+    --mm-primary: #5066d2;
+    --mm-primary-hover: #4357be;
+    --mm-primary-soft: #d3d9f4;
+    --mm-navy: #1a1a2e;
+    --mm-navy-deep: #0b0f1f;
+  }
+
+  .dark {
+    --mm-bg: #0b0f1f;
+    --mm-surface: #13182e;
+    --mm-surface-muted: #1b223d;
+    --mm-border: rgba(211, 217, 244, 0.14);
+    --mm-text: #f8fafc;
+    --mm-text-muted: #94a3b8;
+    --mm-primary: #6378e0;
+    --mm-primary-hover: #5066d2;
+    --mm-primary-soft: rgba(80, 102, 210, 0.22);
+    --mm-navy: #1a1a2e;
+    --mm-navy-deep: #070a15;
+  }
+
   html {
     scroll-behavior: smooth;
   }
+
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
-    font-family: "Inter", system-ui, sans-serif;
+    background-color: var(--mm-bg);
+    color: var(--mm-text);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    @apply antialiased selection:bg-brand-500/20 selection:text-brand-700 dark:selection:text-brand-200;
   }
-  .dark body {
-    @apply bg-slate-950 text-slate-100;
-  }
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-semibold tracking-tight;
   }
-  h1 { @apply text-3xl md:text-4xl; }
-  h2 { @apply text-2xl md:text-3xl; }
-  h3 { @apply text-xl md:text-2xl; }
-  p { @apply leading-relaxed; }
-}
 
-@layer components {
-  .glass {
-    @apply bg-white/60 backdrop-blur-md dark:bg-slate-900/60;
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white dark:ring-offset-navy-950;
   }
 }
 
 @layer utilities {
-  .text-shadow {
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
-  .text-shadow-dark {
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+
+  .hero-radial-glow {
+    background: radial-gradient(
+      ellipse 70% 55% at 50% 35%,
+      rgba(80, 102, 210, 0.28) 0%,
+      rgba(80, 102, 210, 0.08) 48%,
+      transparent 75%
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
   }
 }

@@ -79,6 +79,7 @@ public class ReportService {
                 interview.getJobRole(),
                 interview.getExperienceLevel(),
                 interview.getDifficulty(),
+                interview.getInterviewMode(),
                 interview.getOverallScore(),
                 questions.size(),
                 (int) questionReports.stream().filter(qr -> qr.getScore() != null).count(),

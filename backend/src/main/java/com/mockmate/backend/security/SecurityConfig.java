@@ -64,6 +64,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/actuator/health", "/actuator/health").permitAll()
+                        .requestMatchers("/ws/voice/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(rateLimitFilter(), UsernamePasswordAuthenticationFilter.class)

@@ -13,6 +13,11 @@ from app.services.interview import (
     generate_follow_up,
     generate_questions,
 )
+from app.services.self_hosted_voice import (
+    check_self_hosted_health,
+    run_opening_turn,
+    run_speech_turn,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("ai-service")
@@ -102,4 +107,40 @@ async def followup_generate(request: Request, x_internal_key: str | None = Heade
         raise
     except Exception as exc:  # noqa: BLE001
         log.exception("followup.generate failed")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+
+@app.get("/ai/voice/self-hosted/health")
+async def self_hosted_voice_health(x_internal_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_internal_key(x_internal_key)
+    return await check_self_hosted_health()
+
+
+@app.post("/ai/voice/self-hosted/open")
+async def self_hosted_voice_open(request: Request, x_internal_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_internal_key(x_internal_key)
+    body = await request.json()
+    try:
+        return await run_opening_turn(
+            instructions=str(body.get("instructions", "")),
+            prompt=str(body.get("prompt", "")),
+        )
+    except Exception as exc:  # noqa: BLE001
+        log.exception("self_hosted_voice.open failed")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+
+@app.post("/ai/voice/self-hosted/turn")
+async def self_hosted_voice_turn(request: Request, x_internal_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_internal_key(x_internal_key)
+    body = await request.json()
+    try:
+        return await run_speech_turn(
+            audio_pcm16_base64=str(body.get("audio_pcm16_base64", "")),
+            sample_rate=int(body.get("sample_rate", 16000)),
+            instructions=str(body.get("instructions", "")),
+            history=list(body.get("history", []) or []),
+        )
+    except Exception as exc:  # noqa: BLE001
+        log.exception("self_hosted_voice.turn failed")
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc

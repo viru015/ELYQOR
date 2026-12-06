@@ -1,6 +1,5 @@
 import os
 from dataclasses import dataclass
-from typing import List
 
 
 @dataclass(frozen=True)
@@ -12,6 +11,17 @@ class Settings:
     timeout_seconds: float = float(os.getenv("AI_TIMEOUT_SECONDS", "30"))
     max_retries: int = int(os.getenv("AI_MAX_RETRIES", "3"))
     internal_key: str = os.getenv("AI_INTERNAL_KEY", "dev-internal-key-change-me")
+
+    # Self-hosted local voice stack configuration (zero paid API dependency)
+    self_hosted_voice_enabled: bool = os.getenv("SELF_HOSTED_VOICE_ENABLED", "false").lower() == "true"
+    local_stt_engine: str = os.getenv("LOCAL_STT_ENGINE", "faster-whisper")
+    local_stt_model: str = os.getenv("LOCAL_STT_MODEL", "tiny.en")
+    local_stt_url: str = os.getenv("LOCAL_STT_URL", "")
+    local_llm_url: str = os.getenv("LOCAL_LLM_URL", "http://host.docker.internal:11434")
+    local_llm_model: str = os.getenv("LOCAL_LLM_MODEL", "qwen2.5:1.5b")
+    local_tts_engine: str = os.getenv("LOCAL_TTS_ENGINE", "piper")
+    local_tts_model_path: str = os.getenv("LOCAL_TTS_MODEL_PATH", "")
+    local_tts_url: str = os.getenv("LOCAL_TTS_URL", "")
 
     @property
     def is_mock(self) -> bool:

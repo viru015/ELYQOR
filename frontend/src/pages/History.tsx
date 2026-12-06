@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { History as HistoryIcon } from "lucide-react";
+import { History as HistoryIcon, PlusCircle, Search } from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Input, Select } from "@/components/ui/Input";
+import { Badge, getScoreRating, getStatusBadge } from "@/components/ui/Badge";
+import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/States";
 import { apiListInterviews, extractMessage } from "@/hooks/useAuth";
 import type { InterviewSummary } from "@/types";
 
@@ -10,90 +14,269 @@ export default function History() {
   const [interviews, setInterviews] = useState<InterviewSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [difficultyFilter, setDifficultyFilter] = useState("ALL");
 
-  useEffect(() => {
-    apiListInterviews()
-      .then((list: any) => setInterviews(list))
-      .catch((err) => setError(extractMessage(err)))
-      .finally(() => setLoading(false));
+  const loadHistory = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const list = await apiListInterviews();
+      setInterviews(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setError(extractMessage(err));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center p-4">Loading history…</div>;
-  if (error) return <div className="min-h-screen flex items-center justify-center p-4">{error}</div>;
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return interviews.filter((item) => {
+      const matchesQuery =
+        !q ||
+        item.jobRole.toLowerCase().includes(q) ||
+        item.experienceLevel.toLowerCase().includes(q);
+      const matchesStatus = statusFilter === "ALL" || item.status === statusFilter;
+      const matchesDifficulty =
+        difficultyFilter === "ALL" ||
+        item.difficulty.toLowerCase() === difficultyFilter.toLowerCase();
+      return matchesQuery && matchesStatus && matchesDifficulty;
+    });
+  }, [interviews, search, statusFilter, difficultyFilter]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Interview history</h1>
-            <p className="text-slate-600 dark:text-slate-400">Review your past attempts and progress.</p>
-          </div>
-          <Link to="/configure">
-            <Button>New interview</Button>
-          </Link>
+    <AppShell>
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            Interview history
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Review past attempts, inspect detailed AI reports, or resume in-progress sessions.
+          </p>
         </div>
-
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 mb-6 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-300">
-            {error}
-          </div>
-        )}
-
-        <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-700">
-                  <th className="text-left pb-3 text-slate-500">Role</th>
-                  <th className="text-left pb-3 text-slate-500">Level / Difficulty</th>
-                  <th className="text-right pb-3 text-slate-500">Score</th>
-                  <th className="text-right pb-3 text-slate-500">Progress</th>
-                  <th className="text-left pb-3 text-slate-500">Date</th>
-                  <th className="text-right pb-3 text-slate-500">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {interviews.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-500">
-                      <HistoryIcon className="h-8 w-8 mx-auto mb-3" />
-                      <p>No interviews yet</p>
-                    </td>
-                  </tr>
-                ) : (
-                  interviews.map((i) => (
-                    <tr key={i.id} className="border-b border-slate-100 dark:border-slate-800/50 hover:bg-slate-50/50 dark:hover:bg-slate-950/50">
-                      <td className="py-3 text-slate-900 dark:text-white">{i.jobRole}</td>
-                      <td className="py-3 text-slate-600 dark:text-slate-400">
-                        {i.experienceLevel} / {i.difficulty}
-                      </td>
-                      <td className="py-3 text-right font-medium">
-                        {i.overallScore == null ? "—" : i.overallScore.toFixed(1)}
-                      </td>
-                      <td className="py-3 text-right text-slate-600 dark:text-slate-400">
-                        {i.answerCount} / {i.questionCount}
-                      </td>
-                      <td className="py-3 text-slate-600 dark:text-slate-400">
-                        {i.completedAt ? new Date(i.completedAt).toLocaleDateString() : "—"}
-                      </td>
-                      <td className="py-3 text-right">
-                        {i.status === "COMPLETED" ? (
-                          <Link to={`/report/${i.id}`}>
-                            <Button variant="outline" size="sm">View report</Button>
-                          </Link>
-                        ) : (
-                          <Button variant="outline" size="sm" disabled>In progress</Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <Button asChild size="lg">
+          <Link to="/configure">
+            <PlusCircle className="h-4 w-4" aria-hidden="true" />
+            New interview
+          </Link>
+        </Button>
       </div>
-    </div>
+
+      {error && <ErrorBanner message={error} onRetry={loadHistory} className="mb-6" />}
+
+      {loading ? (
+        <div className="space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-16 w-full" />
+          ))}
+        </div>
+      ) : interviews.length === 0 ? (
+        <EmptyState
+          icon={<HistoryIcon className="h-6 w-6" />}
+          title="No interviews yet"
+          description="Your completed and active mock interviews will appear here once you start your first session."
+          action={
+            <Button asChild>
+              <Link to="/configure">Start your first interview</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <Card padding="none">
+          {/* Genia-inspired table toolbar */}
+          <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="w-full sm:max-w-xs">
+              <Input
+                placeholder="Search role or level..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                icon={<Search className="h-4 w-4" />}
+                aria-label="Search interview history"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+              <Select
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                options={[
+                  { label: "All statuses", value: "ALL" },
+                  { label: "Completed", value: "COMPLETED" },
+                  { label: "In Progress", value: "ACTIVE" },
+                  { label: "Ready to Start", value: "CREATED" },
+                ]}
+                className="sm:w-40"
+              />
+              <Select
+                aria-label="Filter by difficulty"
+                value={difficultyFilter}
+                onChange={(e) => setDifficultyFilter(e.target.value)}
+                options={[
+                  { label: "All difficulties", value: "ALL" },
+                  { label: "Easy", value: "Easy" },
+                  { label: "Medium", value: "Medium" },
+                  { label: "Hard", value: "Hard" },
+                ]}
+                className="sm:w-36"
+              />
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              No interviews match your current filters.
+            </div>
+          ) : (
+            <>
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto lg:block">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-400">
+                      <th className="px-6 py-3 font-semibold">Role</th>
+                      <th className="px-4 py-3 font-semibold">Level</th>
+                      <th className="px-4 py-3 font-semibold">Difficulty</th>
+                      <th className="px-4 py-3 font-semibold">Status</th>
+                      <th className="px-4 py-3 text-right font-semibold">Score</th>
+                      <th className="px-4 py-3 text-right font-semibold">Q&A</th>
+                      <th className="px-4 py-3 font-semibold">Date</th>
+                      <th className="px-6 py-3 text-right font-semibold">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
+                    {filtered.map((item) => {
+                      const statusInfo = getStatusBadge(item.status);
+                      const scoreInfo = getScoreRating(item.overallScore);
+                      return (
+                        <tr
+                          key={item.id}
+                          className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                        >
+                          <td className="px-6 py-4 font-medium text-slate-900 dark:text-white">
+                            <div className="flex items-center gap-2">
+                              <span>{item.jobRole}</span>
+                              {item.interviewMode === "VOICE" && (
+                                <Badge variant="primary" className="text-[10px]">Voice</Badge>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 text-slate-600 dark:text-slate-300">
+                            {item.experienceLevel}
+                          </td>
+                          <td className="px-4 py-4 text-slate-600 dark:text-slate-300">
+                            {item.difficulty}
+                          </td>
+                          <td className="px-4 py-4">
+                            <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+                          </td>
+                          <td className="px-4 py-4 text-right tabular-nums">
+                            {item.overallScore != null ? (
+                              <span className={`font-semibold ${scoreInfo.colorClass}`}>
+                                {item.overallScore.toFixed(1)}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                            {item.answerCount} / {item.questionCount}
+                          </td>
+                          <td className="px-4 py-4 text-slate-500 dark:text-slate-400">
+                            {item.completedAt
+                              ? new Date(item.completedAt).toLocaleDateString()
+                              : "—"}
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            {item.status === "COMPLETED" ? (
+                              <Button variant="outline" size="sm" asChild>
+                                <Link to={`/report/${item.id}`}>View report</Link>
+                              </Button>
+                            ) : (
+                              <Button size="sm" asChild>
+                                <Link
+                                  to={
+                                    item.interviewMode === "VOICE"
+                                      ? `/voice-interview/${item.id}`
+                                      : `/interview/${item.id}`
+                                  }
+                                >
+                                  Resume
+                                </Link>
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile / tablet card layout */}
+              <div className="divide-y divide-slate-200/80 dark:divide-white/10 lg:hidden">
+                {filtered.map((item) => {
+                  const statusInfo = getStatusBadge(item.status);
+                  return (
+                    <div key={item.id} className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-slate-900 dark:text-white">{item.jobRole}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {item.experienceLevel} · {item.difficulty}
+                          </p>
+                        </div>
+                        <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                        <span className="tabular-nums">
+                          Score:{" "}
+                          <strong className="text-slate-900 dark:text-white">
+                            {item.overallScore != null ? `${item.overallScore.toFixed(1)} / 100` : "—"}
+                          </strong>
+                        </span>
+                        <span className="tabular-nums">
+                          {item.answerCount} / {item.questionCount} answered
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-slate-400">
+                          {item.completedAt
+                            ? new Date(item.completedAt).toLocaleDateString()
+                            : "In progress"}
+                        </span>
+                        {item.status === "COMPLETED" ? (
+                          <Button variant="outline" size="sm" asChild>
+                            <Link to={`/report/${item.id}`}>View report</Link>
+                          </Button>
+                        ) : (
+                          <Button size="sm" asChild>
+                            <Link
+                              to={
+                                item.interviewMode === "VOICE"
+                                  ? `/voice-interview/${item.id}`
+                                  : `/interview/${item.id}`
+                              }
+                            >
+                              Resume
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </Card>
+      )}
+    </AppShell>
   );
 }

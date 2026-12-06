@@ -11,7 +11,9 @@ export const api: AxiosInstance = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = typeof localStorage !== "undefined" ? localStorage.getItem("mockmate_token") : null;
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
   return config;
 });
 
@@ -23,8 +25,11 @@ api.interceptors.response.use(
         localStorage.removeItem("mockmate_token");
         localStorage.removeItem("mockmate_user");
       }
-      if (!window.location.pathname.includes("/login") && !window.location.pathname.includes("/register")) {
-        window.location.href = "/login";
+      if (typeof window !== "undefined") {
+        const p = window.location.pathname;
+        if (p !== "/" && !p.includes("/login") && !p.includes("/register")) {
+          window.location.href = "/login";
+        }
       }
     }
     return Promise.reject(err);
@@ -32,6 +37,19 @@ api.interceptors.response.use(
 );
 
 export function extractMessage(err: unknown): string {
-  const e = err as AxiosError<ApiError>;
-  return e.response?.data?.message || e.message || "An unexpected error occurred";
+  const e = err as AxiosError<ApiError | string>;
+  const data = e?.response?.data;
+  if (data && typeof data === "object" && "message" in data && typeof data.message === "string" && data.message.trim()) {
+    return data.message;
+  }
+  if (typeof data === "string" && data.trim() && !data.trim().startsWith("<")) {
+    return data;
+  }
+  if (e?.response?.status === 503) {
+    return "The AI evaluation service is temporarily unavailable. Please try again in a moment.";
+  }
+  if (e?.response?.status === 502 || e?.response?.status === 504) {
+    return "The server took too long to respond. Your data is safe—please retry.";
+  }
+  return e?.message || "An unexpected error occurred";
 }

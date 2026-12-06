@@ -1,5 +1,22 @@
-import { createContext, useContext, useState } from "react";
-import type { User } from "@/types";
+import { createContext, useCallback, useContext, useState } from "react";
+import type {
+  AnswerSubmissionResult,
+  AuthResponse,
+  DashboardResponse,
+  Interview,
+  InterviewReport,
+  InterviewStartResult,
+  InterviewSummary,
+  Profile,
+  ProfileUpdateRequest,
+  User,
+  VoiceCompleteResponse,
+  VoiceConfig,
+  VoiceHeartbeatResponse,
+  VoiceSessionResponse,
+  VoiceTranscriptEntry,
+  VoiceTranscriptInput,
+} from "@/types";
 import { api, extractMessage } from "@/services/api";
 
 type AuthContextType = {
@@ -14,8 +31,8 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const initialToken = localStorage.getItem("mockmate_token");
-  const initialUserRaw = localStorage.getItem("mockmate_user");
+  const initialToken = typeof localStorage !== "undefined" ? localStorage.getItem("mockmate_token") : null;
+  const initialUserRaw = typeof localStorage !== "undefined" ? localStorage.getItem("mockmate_user") : null;
 
   const [user, setUser] = useState<User | null>(() => {
     try {
@@ -27,24 +44,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(initialToken);
   const [loading] = useState(false);
 
-  const login = (t: string, u: User) => {
+  const login = useCallback((t: string, u: User) => {
     setToken(t);
     setUser(u);
-    localStorage.setItem("mockmate_token", t);
-    localStorage.setItem("mockmate_user", JSON.stringify(u));
-  };
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("mockmate_token", t);
+      localStorage.setItem("mockmate_user", JSON.stringify(u));
+    }
+  }, []);
 
-  const register = async () => {
-    // Registration is handled on the Register page; this exists for API symmetry.
+  const register = useCallback(async () => {
     throw new Error("Use the register endpoint directly");
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem("mockmate_token");
-    localStorage.removeItem("mockmate_user");
-  };
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem("mockmate_token");
+      localStorage.removeItem("mockmate_user");
+    }
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, token, login, register, logout, loading }}>
@@ -59,29 +79,23 @@ export const useAuth = () => {
   return ctx;
 };
 
-export async function apiLogin(email: string, password: string) {
-  const res = await api.post("/auth/login", { email, password });
-  return res.data as { token: string; type: string; email: string; fullName: string; id: string };
-}
-
-export async function apiRegister(email: string, password: string, fullName: string) {
-  const res = await api.post("/auth/register", { email, password, fullName });
-  return res.data as { token: string; type: string; email: string; fullName: string; id: string };
-}
-
-export async function apiGetProfile() {
-  const res = await api.get("/profile");
+export async function apiLogin(email: string, password: string): Promise<AuthResponse> {
+  const res = await api.post<AuthResponse>("/auth/login", { email, password });
   return res.data;
 }
 
-export async function apiUpdateProfile(body: {
-  targetRole?: string;
-  experienceLevel?: string;
-  difficulty?: string;
-  skills?: string[];
-  preferences?: Record<string, unknown>;
-}) {
-  const res = await api.put("/profile", body);
+export async function apiRegister(email: string, password: string, fullName: string): Promise<AuthResponse> {
+  const res = await api.post<AuthResponse>("/auth/register", { email, password, fullName });
+  return res.data;
+}
+
+export async function apiGetProfile(): Promise<Profile> {
+  const res = await api.get<Profile>("/profile");
+  return res.data;
+}
+
+export async function apiUpdateProfile(body: ProfileUpdateRequest): Promise<Profile> {
+  const res = await api.put<Profile>("/profile", body);
   return res.data;
 }
 
@@ -91,45 +105,107 @@ export async function apiCreateInterview(body: {
   difficulty: string;
   durationMinutes: number;
   maxQuestions: number;
-}) {
-  const res = await api.post("/interviews", body);
+  interviewMode?: "TEXT" | "VOICE";
+}): Promise<Interview> {
+  const res = await api.post<Interview>("/interviews", body);
   return res.data;
 }
 
-export async function apiListInterviews() {
-  const res = await api.get("/interviews");
+export async function apiListInterviews(): Promise<InterviewSummary[]> {
+  const res = await api.get<InterviewSummary[]>("/interviews");
   return res.data;
 }
 
-export async function apiGetInterview(id: string) {
-  const res = await api.get(`/interviews/${id}`);
+export async function apiGetInterview(id: string): Promise<Interview> {
+  const res = await api.get<Interview>(`/interviews/${id}`);
   return res.data;
 }
 
-export async function apiStartInterview(id: string) {
-  const res = await api.post(`/interviews/${id}/start`);
+export async function apiStartInterview(id: string): Promise<InterviewStartResult> {
+  const res = await api.post<InterviewStartResult>(`/interviews/${id}/start`);
   return res.data;
 }
 
-export async function apiSubmitAnswer(interviewId: string, questionId: string, answerText: string) {
-  const res = await api.post(`/interviews/${interviewId}/questions/${questionId}/answers`, {
-    answerText,
-  });
+export async function apiSubmitAnswer(
+  interviewId: string,
+  questionId: string,
+  answerText: string,
+): Promise<AnswerSubmissionResult> {
+  const res = await api.post<AnswerSubmissionResult>(
+    `/interviews/${interviewId}/questions/${questionId}/answers`,
+    { answerText },
+  );
   return res.data;
 }
 
-export async function apiEndInterview(id: string) {
-  const res = await api.post(`/interviews/${id}/end`);
+export async function apiEndInterview(id: string): Promise<Interview> {
+  const res = await api.post<Interview>(`/interviews/${id}/end`);
   return res.data;
 }
 
-export async function apiGetReport(id: string) {
-  const res = await api.get(`/reports/${id}`);
+export async function apiGetReport(id: string): Promise<InterviewReport> {
+  const res = await api.get<InterviewReport>(`/reports/${id}`);
   return res.data;
 }
 
-export async function apiGetDashboard() {
-  const res = await api.get("/dashboard");
+export async function apiGetDashboard(): Promise<DashboardResponse> {
+  const res = await api.get<DashboardResponse>("/dashboard");
+  return res.data;
+}
+
+export async function apiGetVoiceConfig(): Promise<VoiceConfig> {
+  const res = await api.get<VoiceConfig>("/voice/config");
+  return res.data;
+}
+
+export async function apiCreateVoiceSession(
+  interviewId: string,
+  options?: { provider?: string; voice?: string },
+): Promise<VoiceSessionResponse> {
+  const res = await api.post<VoiceSessionResponse>(
+    `/voice/interviews/${interviewId}/sessions`,
+    options ?? {},
+  );
+  return res.data;
+}
+
+export async function apiSaveVoiceTranscripts(
+  interviewId: string,
+  sessionId: string,
+  entries: VoiceTranscriptInput[],
+): Promise<VoiceTranscriptEntry[]> {
+  const res = await api.post<VoiceTranscriptEntry[]>(
+    `/voice/interviews/${interviewId}/sessions/${sessionId}/transcripts`,
+    { entries },
+  );
+  return res.data;
+}
+
+export async function apiGetVoiceTranscript(interviewId: string): Promise<VoiceTranscriptEntry[]> {
+  const res = await api.get<VoiceTranscriptEntry[]>(`/voice/interviews/${interviewId}/transcript`);
+  return res.data;
+}
+
+export async function apiVoiceHeartbeat(
+  interviewId: string,
+  sessionId: string,
+): Promise<VoiceHeartbeatResponse> {
+  const res = await api.post<VoiceHeartbeatResponse>(
+    `/voice/interviews/${interviewId}/sessions/${sessionId}/heartbeat`,
+  );
+  return res.data;
+}
+
+export async function apiCompleteVoiceSession(
+  interviewId: string,
+  sessionId: string,
+  entries: VoiceTranscriptInput[],
+  endReason?: string,
+): Promise<VoiceCompleteResponse> {
+  const res = await api.post<VoiceCompleteResponse>(
+    `/voice/interviews/${interviewId}/sessions/${sessionId}/complete`,
+    { entries, endReason },
+  );
   return res.data;
 }
 

@@ -1,16 +1,26 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5173";
+
 export default defineConfig({
   testDir: "./tests",
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: "html",
+  workers: 1,
+  reporter: "list",
   use: {
-    baseURL: "http://localhost",
+    baseURL: BASE_URL,
     trace: "on-first-retry",
   },
+  webServer: process.env.PLAYWRIGHT_BASE_URL
+    ? undefined
+    : {
+        command: "npm.cmd run dev -- --port 5173",
+        url: "http://localhost:5173",
+        reuseExistingServer: true,
+        timeout: 60000,
+      },
   projects: [
     {
       name: "chromium",

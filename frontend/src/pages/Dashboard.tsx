@@ -1,216 +1,434 @@
-
-import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
-import { BarChart3, Clock, TrendingUp, AlertTriangle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  ClipboardList,
+  Compass,
+  PlusCircle,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { apiGetDashboard, extractMessage, useAuth } from "@/hooks/useAuth";
-
-type Period = { period: string; averageScore: number; interviewCount: number };
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Badge, getScoreRating, getStatusBadge } from "@/components/ui/Badge";
+import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/States";
+import { ScoreTrendChart } from "@/components/charts/ScoreTrendChart";
+import {
+  apiGetDashboard,
+  apiGetProfile,
+  apiListInterviews,
+  extractMessage,
+  useAuth,
+} from "@/hooks/useAuth";
+import type { DashboardResponse, InterviewSummary, Profile } from "@/types";
 
 export default function Dashboard() {
-  const { user, loading } = useAuth();
-  const [data, setData] = useState<{
-    totalInterviews: number;
-    averageScore: number | null;
-    recentInterviews: any[];
-    progressOverTime: Period[];
-    weakSkillAreas: string[];
-    recommendedImprovements: string[];
-  } | null>(null);
+  const { user } = useAuth();
+  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
+  const [interviews, setInterviews] = useState<InterviewSummary[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [dataLoading, setDataLoading] = useState(true);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
-          <p className="text-sm text-slate-600 dark:text-slate-400">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  useEffect(() => {
-    apiGetDashboard()
-      .then((d: any) => setData(d))
-      .catch((err) => setError(extractMessage(err)))
-      .finally(() => setDataLoading(false));
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [dashData, listData, profData] = await Promise.all([
+        apiGetDashboard(),
+        apiListInterviews(),
+        apiGetProfile().catch(() => null),
+      ]);
+      setDashboard(dashData);
+      setInterviews(Array.isArray(listData) ? listData : []);
+      setProfile(profData);
+    } catch (err) {
+      setError(extractMessage(err));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  if (dataLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
-          <p className="text-sm text-slate-600 dark:text-slate-400">Loading...</p>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
-        <div className="max-w-md mx-auto">
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-300">
-            {error}
-          </div>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-4 btn btn-primary"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const empty = !data || data.totalInterviews === 0;
-  const avg = data!.averageScore == null ? "—" : data!.averageScore.toFixed(1);
+  const firstName = (user?.fullName || user?.email || "there").split(" ")[0];
+  const totalInterviewsCount = interviews.length;
+  const completedCount = dashboard?.totalInterviews ?? interviews.filter((i) => i.status === "COMPLETED").length;
+  const averageScore = dashboard?.averageScore ?? null;
+  const avgRating = getScoreRating(averageScore);
+  const recentList = interviews.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Dashboard</h1>
-            <p className="text-slate-600 dark:text-slate-400">Track your interview progress over time.</p>
-          </div>
-          <Link to="/configure" className="mt-4 md:mt-0">
-            <Button>New interview</Button>
-          </Link>
+    <AppShell>
+      {/* Welcome / Header */}
+      <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card dark:border-brand-200/15 dark:bg-[#13182E] sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-brand-500 dark:text-brand-300">
+            Hello, {firstName}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {profile?.targetRole
+              ? `Preparing for ${profile.targetRole}${profile.experienceLevel ? ` · ${profile.experienceLevel} level` : ""}.`
+              : "Track your interview performance, spot focus areas, and launch new practice sessions."}
+          </p>
         </div>
-
-        {error && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 mb-6 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-300">
-            {error}
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
-          <StatCard title="Interviews completed" value={data!.totalInterviews} icon={<BarChart3 />} />
-          <StatCard title="Average score" value={avg} icon={<TrendingUp />} />
-          <StatCard title="Weak areas" value={data!.weakSkillAreas.length} icon={<AlertTriangle />} />
-          <StatCard title="Recommendations" value={data!.recommendedImprovements.length} icon={<Clock />} />
-        </div>
-
-        {empty ? (
-          <Card className="text-center py-20">
-            <p className="text-slate-600 dark:text-slate-400 mb-6">No interviews yet</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" asChild>
+            <Link to="/history">View history</Link>
+          </Button>
+          <Button asChild size="lg">
             <Link to="/configure">
-              <Button>Configure your first interview</Button>
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              Start new interview
             </Link>
-          </Card>
-        ) : (
-          <>
-            <Card>
-              <CardHeader>
-                <CardTitle>Score progress</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {data!.progressOverTime.map((p) => (
-                    <div key={p.period} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900/50">
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{p.period}</p>
-                      <p className="text-2xl font-bold text-slate-900 dark:text-white">{p.averageScore.toFixed(1)}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{p.interviewCount} interview{p.interviewCount === 1 ? "" : "s"}</p>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+          </Button>
+        </div>
+      </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
-              <Card className="col-span-2 md:col-span-2">
-                <CardHeader>
-                  <CardTitle>Recent interviews</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-slate-200 dark:border-slate-700">
-                          <th className="text-left pb-2 text-slate-500">Role</th>
-                          <th className="text-left pb-2 text-slate-500">Level / Difficulty</th>
-                          <th className="text-right pb-2 text-slate-500">Score</th>
-                          <th className="text-right pb-2 text-slate-500">Q&A</th>
-                          <th className="text-left pb-2 text-slate-500">Date</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data!.recentInterviews.map((i: any) => (
-                          <tr key={i.id} className="border-b border-slate-100 dark:border-slate-800/50">
-                            <td className="py-3 text-slate-900 dark:text-white">{i.jobRole}</td>
-                            <td className="py-3 text-slate-600 dark:text-slate-400">{i.experienceLevel} / {i.difficulty}</td>
-                            <td className="py-3 text-right font-medium">{i.overallScore == null ? "—" : i.overallScore.toFixed(1)}</td>
-                            <td className="py-3 text-right text-slate-600 dark:text-slate-400">{i.answerCount} / {i.questionCount}</td>
-                            <td className="py-3 text-slate-600 dark:text-slate-400">{i.completedAt ? new Date(i.completedAt).toLocaleDateString() : "—"}</td>
-                          </tr>
-                        ))}
-                        {!data!.recentInterviews.length && (
-                          <tr><td colSpan={5} className="py-8 text-center text-slate-500">No completed interviews yet.</td></tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </CardContent>
-              </Card>
+      {error && <ErrorBanner message={error} onRetry={fetchData} className="mb-6" />}
 
-              <Card className="md:col-span-1">
-                <CardHeader>
-                  <CardTitle>Focus areas</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Weak skill areas</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {data!.weakSkillAreas.map((a: string) => (
-                        <span key={a} className="rounded-full border border-slate-200 bg-amber-50 px-2.5 py-0.5 text-xs text-amber-800 dark:border-amber-900/30 dark:bg-amber-900/20 dark:text-amber-200">
-                          {a}
-                        </span>
-                      ))}
-                      {!data!.weakSkillAreas.length && <span className="text-xs text-slate-500">None yet</span>}
+      {loading ? (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-28 w-full" />
+            ))}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Skeleton className="h-72 lg:col-span-2" />
+            <Skeleton className="h-72" />
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* KPI Grid */}
+          <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              title="Total interviews"
+              value={totalInterviewsCount}
+              subtitle="All created & completed sessions"
+              icon={<ClipboardList className="h-5 w-5" />}
+            />
+            <StatCard
+              title="Completed interviews"
+              value={completedCount}
+              subtitle="Evaluated & scored sessions"
+              icon={<CheckCircle2 className="h-5 w-5" />}
+            />
+            <StatCard
+              title="Average score"
+              value={averageScore == null ? "—" : `${averageScore.toFixed(1)}`}
+              suffix={averageScore == null ? undefined : "/ 100"}
+              badge={averageScore != null ? <Badge variant={avgRating.variant}>{avgRating.label}</Badge> : undefined}
+              icon={<TrendingUp className="h-5 w-5" />}
+            />
+            <StatCard
+              title="Weak skill areas"
+              value={dashboard?.weakSkillAreas.length ?? 0}
+              subtitle="Categories scoring below 60"
+              icon={<AlertTriangle className="h-5 w-5" />}
+            />
+          </div>
+
+          {totalInterviewsCount === 0 ? (
+            <EmptyState
+              icon={<Compass className="h-6 w-6" />}
+              title="No interviews yet"
+              description="Configure your first mock interview to receive role-specific questions, structured AI feedback, and score analytics."
+              action={
+                <Button asChild size="lg">
+                  <Link to="/configure">
+                    Configure your first interview
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              }
+            />
+          ) : (
+            <div className="space-y-6">
+              {/* Analytics & Focus Row */}
+              <div className="grid gap-6 lg:grid-cols-12">
+                <Card className="min-w-0 lg:col-span-8">
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          <BarChart3 className="h-4 w-4 text-brand-500" aria-hidden="true" />
+                          Score progress over time
+                        </CardTitle>
+                        <CardDescription>
+                          Monthly average across completed interviews
+                        </CardDescription>
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Recommended improvements</h3>
-                    <ul className="list-disc list-inside text-sm text-slate-600 dark:text-slate-400 space-y-1">
-                      {data!.recommendedImprovements.map((r: string, i: number) => (
-                        <li key={i}>{r}</li>
-                      ))}
-                      {!data!.recommendedImprovements.length && (
-                        <li className="text-slate-500">Complete interviews to get recommendations.</li>
+                  </CardHeader>
+                  <CardContent>
+                    <ScoreTrendChart points={dashboard?.progressOverTime ?? []} />
+                  </CardContent>
+                </Card>
+
+                <Card className="min-w-0 lg:col-span-4">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-brand-500" aria-hidden="true" />
+                      Focus areas
+                    </CardTitle>
+                    <CardDescription>
+                      Weak question categories & coaching tips
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div>
+                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Weak skill areas
+                      </h4>
+                      {dashboard && dashboard.weakSkillAreas.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {dashboard.weakSkillAreas.map((area) => (
+                            <Badge key={area} variant="warning" className="capitalize">
+                              {area.replace(/_/g, " ")}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          No weak categories flagged yet.
+                        </p>
                       )}
-                    </ul>
+                    </div>
+
+                    <div className="border-t border-slate-200/80 pt-4 dark:border-white/10">
+                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Recommended improvements
+                      </h4>
+                      {dashboard && dashboard.recommendedImprovements.length > 0 ? (
+                        <ul className="space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          {dashboard.recommendedImprovements.slice(0, 5).map((rec, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
+                              <span>{rec}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Complete interviews to unlock personalized improvement tips.
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Recent Activity */}
+              <Card padding="none">
+                <div className="flex flex-col gap-2 border-b border-slate-200/80 px-6 py-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                      Recent activity
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Your latest interview sessions and reports
+                    </p>
                   </div>
-                </CardContent>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to="/history">
+                      View all ({totalInterviewsCount})
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden overflow-x-auto lg:block">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-400">
+                        <th className="px-6 py-3 font-semibold">Role</th>
+                        <th className="px-4 py-3 font-semibold">Level & Difficulty</th>
+                        <th className="px-4 py-3 font-semibold">Status</th>
+                        <th className="px-4 py-3 text-right font-semibold">Score</th>
+                        <th className="px-4 py-3 text-right font-semibold">Progress</th>
+                        <th className="px-4 py-3 font-semibold">Completed</th>
+                        <th className="px-6 py-3 text-right font-semibold">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
+                      {recentList.map((item) => {
+                        const statusInfo = getStatusBadge(item.status);
+                        const scoreInfo = getScoreRating(item.overallScore);
+                        return (
+                          <tr
+                            key={item.id}
+                            className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                          >
+                            <td className="px-6 py-4 font-medium text-slate-900 dark:text-white">
+                              <div className="flex items-center gap-2">
+                                <span>{item.jobRole}</span>
+                                {item.interviewMode === "VOICE" && (
+                                  <Badge variant="primary" className="text-[10px]">Voice</Badge>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-4 text-slate-600 dark:text-slate-300">
+                              {item.experienceLevel} · {item.difficulty}
+                            </td>
+                            <td className="px-4 py-4">
+                              <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+                            </td>
+                            <td className="px-4 py-4 text-right tabular-nums">
+                              {item.overallScore != null ? (
+                                <span className={`font-semibold ${scoreInfo.colorClass}`}>
+                                  {item.overallScore.toFixed(1)}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-4 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                              {item.answerCount} / {item.questionCount}
+                            </td>
+                            <td className="px-4 py-4 text-slate-500 dark:text-slate-400">
+                              {item.completedAt
+                                ? new Date(item.completedAt).toLocaleDateString()
+                                : "In session"}
+                            </td>
+                            <td className="px-6 py-4 text-right">
+                              {item.status === "COMPLETED" ? (
+                                <Button variant="outline" size="sm" asChild>
+                                  <Link to={`/report/${item.id}`}>View report</Link>
+                                </Button>
+                              ) : (
+                                <Button size="sm" asChild>
+                                  <Link
+                                    to={
+                                      item.interviewMode === "VOICE"
+                                        ? `/voice-interview/${item.id}`
+                                        : `/interview/${item.id}`
+                                    }
+                                  >
+                                    Resume
+                                  </Link>
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile / tablet card view */}
+                <div className="divide-y divide-slate-200/80 dark:divide-white/10 lg:hidden">
+                  {recentList.map((item) => {
+                    const statusInfo = getStatusBadge(item.status);
+                    return (
+                      <div key={item.id} className="space-y-3 p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-slate-900 dark:text-white">{item.jobRole}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {item.experienceLevel} · {item.difficulty}
+                            </p>
+                          </div>
+                          <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                          <span className="tabular-nums">
+                            Score:{" "}
+                            <strong className="text-slate-900 dark:text-white">
+                              {item.overallScore != null ? `${item.overallScore.toFixed(1)} / 100` : "—"}
+                            </strong>
+                          </span>
+                          <span className="tabular-nums">
+                            Q&A: {item.answerCount} / {item.questionCount}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-xs text-slate-400">
+                            {item.completedAt
+                              ? new Date(item.completedAt).toLocaleDateString()
+                              : "In session"}
+                          </span>
+                          {item.status === "COMPLETED" ? (
+                            <Button variant="outline" size="sm" asChild>
+                              <Link to={`/report/${item.id}`}>View report</Link>
+                            </Button>
+                          ) : (
+                            <Button size="sm" asChild>
+                              <Link
+                                to={
+                                  item.interviewMode === "VOICE"
+                                    ? `/voice-interview/${item.id}`
+                                    : `/interview/${item.id}`
+                                }
+                              >
+                                Resume
+                              </Link>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </Card>
             </div>
-          </>
-        )}
-      </div>
-    </div>
+          )}
+        </>
+      )}
+    </AppShell>
   );
 }
 
-function StatCard({ title, value, icon }: { title: string; value: React.ReactNode; icon: React.ReactNode }) {
+function StatCard({
+  title,
+  value,
+  suffix,
+  subtitle,
+  badge,
+  icon,
+}: {
+  title: string;
+  value: React.ReactNode;
+  suffix?: string;
+  subtitle?: string;
+  badge?: React.ReactNode;
+  icon: React.ReactNode;
+}) {
   return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{title}</p>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{value}</p>
+    <Card padding="sm" className="flex flex-col justify-between">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
+          <div className="mt-2 flex items-baseline gap-1.5">
+            <span className="tabular-nums text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+              {value}
+            </span>
+            {suffix && (
+              <span className="text-xs font-medium text-slate-400 dark:text-slate-500">{suffix}</span>
+            )}
+          </div>
         </div>
-        <div className="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-900/20 flex items-center justify-center text-brand-600 dark:text-brand-400">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-500 dark:bg-brand-500/20 dark:text-brand-300">
           {icon}
         </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        {subtitle && (
+          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>
+        )}
+        {badge}
       </div>
     </Card>
   );

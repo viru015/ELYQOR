@@ -5,17 +5,37 @@ export type User = {
   role: string;
 };
 
+export type AuthResponse = {
+  id: string;
+  token: string;
+  type: string;
+  email: string;
+  fullName: string;
+};
+
 export type Profile = {
   id?: string;
   userId?: string;
   email?: string;
   fullName?: string;
-  targetRole?: string;
-  experienceLevel?: string;
-  difficulty?: string;
+  targetRole?: string | null;
+  experienceLevel?: string | null;
+  difficulty?: string | null;
   skills: string[];
   preferences: Record<string, unknown>;
 };
+
+export type ProfileUpdateRequest = {
+  targetRole?: string | null;
+  experienceLevel?: string | null;
+  difficulty?: string | null;
+  skills: string[];
+  preferences: Record<string, unknown>;
+};
+
+export type InterviewMode = "TEXT" | "VOICE";
+
+export type InterviewStatus = "CREATED" | "ACTIVE" | "COMPLETED" | "ABANDONED";
 
 export type Interview = {
   id: string;
@@ -24,7 +44,8 @@ export type Interview = {
   difficulty: string;
   durationMinutes: number;
   maxQuestions: number;
-  status: string;
+  status: InterviewStatus | string;
+  interviewMode?: InterviewMode | string;
   overallScore?: number | null;
   startedAt?: string | null;
   completedAt?: string | null;
@@ -36,11 +57,20 @@ export type InterviewSummary = {
   jobRole: string;
   experienceLevel: string;
   difficulty: string;
-  status: string;
+  status: InterviewStatus | string;
+  interviewMode?: InterviewMode | string;
   overallScore?: number | null;
   completedAt?: string | null;
   questionCount: number;
   answerCount: number;
+};
+
+export type DashboardInterviewSummary = {
+  id: string;
+  jobRole: string;
+  experienceLevel: string;
+  overallScore?: number | null;
+  completedAt?: string | null;
 };
 
 export type QuestionSummary = {
@@ -48,8 +78,17 @@ export type QuestionSummary = {
   questionText: string;
   questionType: string;
   orderIndex: number;
-  isFollowUp: boolean;
+  /** Jackson serializes Java `isFollowUp()` as `followUp`; `isFollowUp` kept for contract compatibility. */
+  followUp?: boolean;
+  isFollowUp?: boolean;
 };
+
+export function isQuestionFollowUp(q: Pick<QuestionSummary, "followUp" | "isFollowUp"> | null | undefined): boolean {
+  if (!q) return false;
+  return Boolean(q.followUp ?? q.isFollowUp);
+}
+
+export type EvaluationStatus = "PENDING" | "COMPLETED" | "FAILED";
 
 export type AnswerResponse = {
   id: string;
@@ -63,7 +102,7 @@ export type AnswerResponse = {
   improvements: string[];
   betterExample?: string | null;
   followUpRecommended: boolean;
-  evaluationStatus: string;
+  evaluationStatus: EvaluationStatus | string;
   createdAt: string;
 };
 
@@ -100,6 +139,7 @@ export type InterviewReport = {
   jobRole: string;
   experienceLevel: string;
   difficulty: string;
+  interviewMode?: InterviewMode | string;
   overallScore?: number | null;
   totalQuestions: number;
   answeredQuestions: number;
@@ -111,15 +151,17 @@ export type InterviewReport = {
   recommendations: string[];
 };
 
+export type ProgressPoint = {
+  period: string;
+  averageScore: number;
+  interviewCount: number;
+};
+
 export type DashboardResponse = {
   totalInterviews: number;
   averageScore: number | null;
-  recentInterviews: InterviewSummary[];
-  progressOverTime: Array<{
-    period: string;
-    averageScore: number;
-    interviewCount: number;
-  }>;
+  recentInterviews: DashboardInterviewSummary[];
+  progressOverTime: ProgressPoint[];
   weakSkillAreas: string[];
   recommendedImprovements: string[];
 };
@@ -129,4 +171,81 @@ export type ApiError = {
   message: string;
   path: string;
   timestamp: string;
+};
+
+export type VoiceProviderStatus = {
+  providerId: string;
+  displayName: string;
+  freeTier: boolean;
+  configured: boolean;
+  available: boolean;
+  model: string;
+  defaultVoice: string;
+  supportedVoices: string[];
+  statusReason: string;
+  quotaExceeded: boolean;
+};
+
+export type VoiceConfig = {
+  available: boolean;
+  activeProvider: string;
+  providerDisplayName: string;
+  freeTier: boolean;
+  allowLocalFallback: boolean;
+  model: string;
+  defaultVoice: string;
+  supportedVoices: string[];
+  textModeAvailable: boolean;
+  message: string;
+  providers: Record<string, VoiceProviderStatus>;
+};
+
+export type VoiceSessionResponse = {
+  sessionId: string;
+  interviewId: string;
+  provider: string;
+  providerDisplayName: string;
+  freeTier: boolean;
+  fallbackActivated: boolean;
+  model: string;
+  voice: string;
+  status: string;
+  wsPath: string;
+  remainingSeconds: number;
+  maxQuestions: number;
+  openingPrompt: string;
+};
+
+export type VoiceSpeaker = "AI" | "CANDIDATE" | "SYSTEM";
+
+export type VoiceTranscriptInput = {
+  speaker: VoiceSpeaker;
+  transcriptText: string;
+  realtimeItemId?: string;
+  sequenceIndex: number;
+  isFinal: boolean;
+  spokenAt: string;
+};
+
+export type VoiceTranscriptEntry = {
+  id: string;
+  speaker: VoiceSpeaker | string;
+  transcriptText: string;
+  realtimeItemId?: string | null;
+  sequenceIndex: number;
+  isFinal: boolean;
+  spokenAt?: string | null;
+  questionId?: string | null;
+};
+
+export type VoiceHeartbeatResponse = {
+  sessionId: string;
+  status: string;
+  remainingSeconds: number;
+  shouldEnd: boolean;
+};
+
+export type VoiceCompleteResponse = {
+  interview: Interview;
+  report: InterviewReport;
 };

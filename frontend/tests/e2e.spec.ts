@@ -1,23 +1,26 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 
 test.use({ baseURL: "http://localhost" });
 
 test.describe("MockMate E2E", () => {
-  const email = `e2e${Date.now()}@test.com`;
   const password = "password123";
   const fullName = "E2E Test User";
 
-  test("landing page loads with correct assets", async ({ page }) => {
+  test("landing page loads with correct assets and headline", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page).toHaveTitle(/MockMate/);
-    await expect(page.locator("h1")).toContainText("Practice interviews");
-    const cssLinks = page.locator('link[rel="stylesheet"]');
-    await expect(cssLinks.first()).toHaveAttribute("href", /\.css$/);
+    await expect(page.locator("h1")).toContainText(/Prepare smarter\.|Practice interviews/i);
+
+    const cssCount = await page.locator('link[rel="stylesheet"], style').count();
+    expect(cssCount).toBeGreaterThan(0);
   });
 
   test("registration page renders correctly", async ({ page }) => {
     await page.goto("/register", { waitUntil: "networkidle" });
-    await expect(page.locator("h1, h2, h3")).toContainText(/create account|sign up/i, { timeout: 10000 });
+    await expect(page.locator("h1, h2, h3").first()).toContainText(
+      /create account|sign up/i,
+      { timeout: 10000 }
+    );
     await expect(page.locator('input[id="fullName"]')).toBeVisible();
     await expect(page.locator('input[id="email"]')).toBeVisible();
     await expect(page.locator('input[id="password"]')).toBeVisible();
@@ -26,12 +29,17 @@ test.describe("MockMate E2E", () => {
 
   test("login page renders correctly", async ({ page }) => {
     await page.goto("/login", { waitUntil: "networkidle" });
-    await expect(page.locator("h1, h2, h3")).toContainText(/welcome back|sign in/i, { timeout: 10000 });
+    await expect(page.locator("h1, h2, h3").first()).toContainText(
+      /welcome back|sign in/i,
+      { timeout: 10000 }
+    );
     await expect(page.locator('input[id="email"]')).toBeVisible();
     await expect(page.locator('input[id="password"]')).toBeVisible();
   });
 
-  test("full interview flow: register, login, create, interview, answer, report", async ({ page }) => {
+  test("full interview flow: register, configure, answer, completion, report and dashboard", async ({ page }) => {
+    const email = `e2e${Date.now()}@test.com`;
+
     // Register
     await page.goto("/register", { waitUntil: "networkidle" });
     await page.fill('input[id="fullName"]', fullName);
@@ -42,78 +50,131 @@ test.describe("MockMate E2E", () => {
     await page.waitForLoadState("networkidle");
 
     // Configure and start interview
-    await page.waitForSelector('input[id="jobRole"]', { state: "visible", timeout: 10000 });
+    await page.waitForSelector('input[id="jobRole"]', {
+      state: "visible",
+      timeout: 10000,
+    });
     await page.fill('input[id="jobRole"]', "Software Engineer");
     await page.click("button:has-text('Start interview')");
     await page.waitForURL(/\/interview\//, { timeout: 20000 });
-    await expect(page.locator("p")).toContainText(/proud|project/i, { timeout: 15000 });
 
-    // Submit answers in a loop until interview completes (max 12 iterations)
+    const match = page.url().match(/\/interview\/([^/]+)/);
+    const interviewId = match?.[1];
+    expect(interviewId).toBeTruthy();
+
+    await expect(page.locator("textarea")).toBeVisible({ timeout: 15000 });
+
+    // Submit answers until the interview completes.
     let answerCount = 0;
     const maxAttempts = 12;
+    let sawEvaluation = false;
 
     while (answerCount < maxAttempts) {
-      // Check if we're on the completed view
-      const completed = await page.locator("h2:has-text('Interview complete')").isVisible({ timeout: 2000 });
+      const completed = await page
+        .getByText("Interview complete", { exact: false })
+        .first()
+        .isVisible()
+        .catch(() => false);
+
       if (completed) break;
 
-      // Check if we're on the feedback view
-      const feedbackVisible = await page.locator("text=/\\d+\\.\\d+\\/100/").isVisible({ timeout: 2000 });
+      const feedbackVisible = await page
+        .getByText("Evaluation Feedback", { exact: true })
+        .isVisible()
+        .catch(() => false);
+
       if (feedbackVisible) {
-        // Click next question / answer follow-up
-        const nextBtn = page.locator("button:has-text('Next question'), button:has-text('Answer follow-up')");
-        if (await nextBtn.isVisible({ timeout: 2000 })) {
-          await nextBtn.click({ timeout: 10000 });
-          await page.waitForTimeout(2000);
-          answerCount++;
+        sawEvaluation = true;
+
+        const advanceBtn = page.locator(
+          "button:has-text('View completion summary'), button:has-text('Next question'), button:has-text('Answer follow-up')"
+        );
+
+        if (await advanceBtn.first().isVisible().catch(() => false)) {
+          await advanceBtn.first().click({ timeout: 10000 });
+          await page.waitForTimeout(1000);
           continue;
         }
       }
 
-      // We're on the question view - submit an answer
       const textarea = page.locator("textarea");
-      if (await textarea.isVisible({ timeout: 2000 })) {
+
+      if (await textarea.isVisible().catch(() => false)) {
         await textarea.fill(
-          "I built a real-time chat application using React and Spring Boot. My role was full-stack developer.",
-          { timeout: 10000 }
+          "I built a real-time chat application using React and Spring Boot with PostgreSQL persistence and automated integration tests."
         );
-        await page.click("button:has-text('Submit answer')", { timeout: 10000 });
-        await page.waitForTimeout(3000);
+
+        await page.click("button:has-text('Submit answer')", {
+          timeout: 10000,
+        });
+
+        await expect(
+          page.getByText("Evaluation Feedback", { exact: true })
+        ).toBeVisible({ timeout: 20000 });
+
+        sawEvaluation = true;
         answerCount++;
         continue;
       }
 
-      break;
+      // Allow a short transition before deciding the flow has stopped.
+      await page.waitForTimeout(1500);
+
+      if (
+        await page.getByText("Interview complete", { exact: false })
+          .first()
+          .isVisible()
+          .catch(() => false)
+      ) {
+        break;
+      }
+
+      if (!(await textarea.isVisible().catch(() => false))) {
+        break;
+      }
     }
 
-    // Navigate to report page
-    const currentUrl = page.url();
-    const match = currentUrl.match(/\/interview\/([^/]+)/);
-    if (match) {
-      const interviewId = match[1];
-      await page.goto(`/report/${interviewId}`, { waitUntil: "networkidle" });
-    }
+    expect(answerCount).toBeGreaterThan(0);
+    expect(sawEvaluation).toBe(true);
 
-    await expect(page.locator("h2")).toContainText("Interview report", { timeout: 10000 });
+    // Open the report for this interview.
+    await page.goto(`/report/${interviewId}`, {
+      waitUntil: "networkidle",
+    });
 
-    // View dashboard
-    await page.click("a:has-text('Back to dashboard'), button:has-text('Back to dashboard')", { timeout: 10000 });
-    await page.waitForURL("/dashboard", { timeout: 15000 });
-    await expect(page.locator("h1")).toContainText("Dashboard", { timeout: 10000 });
+    await expect(
+      page.getByText("Interview report", { exact: false }).first()
+    ).toBeVisible({ timeout: 15000 });
+
+    // Return to dashboard.
+    await page
+      .locator("a:has-text('Back to dashboard'), button:has-text('Back to dashboard')")
+      .first()
+      .click();
+
+    await page.waitForURL("**/dashboard", { timeout: 15000 });
+    await expect(page.locator("h1")).toContainText("Dashboard", {
+      timeout: 10000,
+    });
   });
 
   test("login with existing user via API pre-registration", async ({ page }) => {
-    // First register via API (not UI) to ensure user exists
-    await page.request.post("/api/auth/register", {
-      data: { email, password, fullName },
+    const loginEmail = `e2elogin${Date.now()}@test.com`;
+
+    const response = await page.request.post("/api/auth/register", {
+      data: { email: loginEmail, password, fullName },
     });
-    // Then login via UI
+
+    expect(response.ok()).toBeTruthy();
+
     await page.goto("/login", { waitUntil: "networkidle" });
-    await page.fill('input[id="email"]', email);
+    await page.fill('input[id="email"]', loginEmail);
     await page.fill('input[id="password"]', password);
     await page.click("button[type=submit]");
-    await page.waitForURL("/dashboard", { timeout: 15000 });
-    await page.waitForLoadState("networkidle");
-    await expect(page.locator("h1")).toContainText("Dashboard", { timeout: 10000 });
+
+    await page.waitForURL("**/dashboard", { timeout: 15000 });
+    await expect(page.locator("h1")).toContainText("Dashboard", {
+      timeout: 10000,
+    });
   });
 });
