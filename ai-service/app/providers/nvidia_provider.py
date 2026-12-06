@@ -153,7 +153,8 @@ class NVIDIAProvider(AIProvider):
             "You are an expert interview coach. Generate interview questions in JSON only. "
             "Return {\"questions\": [{...}]} where each question has question_text, "
             "question_type (opening/technical/behavioral/follow_up), expected_focus (list of strings), "
-            "and ai_metadata (object)."
+            "and ai_metadata (object). If context includes preferences.interviewFocus "
+            "(e.g., technical, behavioral, hr, balanced, architecture) or target_role, tailor the question mix accordingly."
         )
         user = json.dumps(
             {

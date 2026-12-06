@@ -214,9 +214,17 @@ public class InterviewService {
 
         score = normalizeScore(evaluation);
         answer.setAiScore(score);
-        answer.setAiFeedback((String) evaluation.getOrDefault("feedback", ""));
-        if ((answer.getAiFeedback() == null || answer.getAiFeedback().isBlank())
-                && (answer.getStrengthsJson() != null || answer.getWeaknessesJson() != null)) {
+        answer.setStrengthsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("strengths", List.of()))));
+        answer.setWeaknessesJson(toJsonString(parseListFromObject(evaluation.getOrDefault("weaknesses", List.of()))));
+        answer.setMissingConceptsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("missing_concepts", List.of()))));
+        answer.setImprovementsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("suggested_improvements", List.of()))));
+        answer.setBetterExample((String) evaluation.getOrDefault("better_explanation", ""));
+        answer.setFollowUpRecommended(Boolean.TRUE.equals(evaluation.getOrDefault("follow_up_recommended", false)));
+        answer.setEvaluationStatus(Answer.EvaluationStatus.COMPLETED);
+        answer.setCriteriaJson(toJson(evaluation.getOrDefault("criteria", Map.of())));
+
+        String rawFeedback = (String) evaluation.getOrDefault("feedback", "");
+        if (rawFeedback == null || rawFeedback.isBlank()) {
             StringBuilder fb = new StringBuilder();
             List<String> strengths = parseStringList(answer.getStrengthsJson());
             List<String> weaknesses = parseStringList(answer.getWeaknessesJson());
@@ -226,19 +234,11 @@ public class InterviewService {
             if (!weaknesses.isEmpty()) {
                 fb.append("Weaknesses: ").append(String.join(", ", weaknesses)).append(". ");
             }
-            if (fb.isEmpty()) {
-                fb.append("Evaluation completed. See detailed criteria and suggestions below.");
-            }
-            answer.setAiFeedback(fb.toString().trim());
+            rawFeedback = fb.isEmpty()
+                    ? "Evaluation completed. See detailed criteria and suggestions below."
+                    : fb.toString().trim();
         }
-        answer.setStrengthsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("strengths", List.of()))));
-        answer.setWeaknessesJson(toJsonString(parseListFromObject(evaluation.getOrDefault("weaknesses", List.of()))));
-        answer.setMissingConceptsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("missing_concepts", List.of()))));
-        answer.setImprovementsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("suggested_improvements", List.of()))));
-        answer.setBetterExample((String) evaluation.getOrDefault("better_explanation", ""));
-        answer.setFollowUpRecommended(Boolean.TRUE.equals(evaluation.getOrDefault("follow_up_recommended", false)));
-        answer.setEvaluationStatus(Answer.EvaluationStatus.COMPLETED);
-        answer.setCriteriaJson(toJson(evaluation.getOrDefault("criteria", Map.of())));
+        answer.setAiFeedback(rawFeedback);
         answer = answerRepository.save(answer);
 
         Question nextQuestion = decideNextQuestion(interview, question, answer);
@@ -266,35 +266,68 @@ public class InterviewService {
     /* ---------------------------------------------------------------- private */
 
     private Question decideNextQuestion(Interview interview, Question current, Answer answer) {
-        if (Boolean.TRUE.equals(answer.isFollowUpRecommended())) {
-            long totalQuestions = questionRepository.countByInterviewId(interview.getId());
-            long followUpCount = questionRepository.findByInterviewIdOrderByOrderIndexAsc(interview.getId()).stream()
-                    .filter(q -> q.getParentQuestion() != null).count();
-            if (followUpCount < 5 && totalQuestions < interview.getMaxQuestions()) {
-                try {
-                    Map<String, Object> followUp = aiClient.generateFollowUp(
-                            current.getQuestionText(), answer.getAnswerText(),
-                            answer.getAiFeedback(), interview.getJobRole(), interview.getExperienceLevel());
-                    String text = (String) followUp.getOrDefault("follow_up_question", "");
-                    if (text != null && !text.isBlank()) {
-                        Question fq = new Question();
-                        fq.setInterview(interview);
-                        fq.setParentQuestion(current);
-                        fq.setQuestionText(text);
-                        fq.setType("follow_up");
-                        fq.setOrderIndex((int) (totalQuestions + 1));
-                        fq.setExpectedFocusJson("[]");
-                        fq.setAiMetadataJson(toJson(followUp));
-                        return questionRepository.save(fq);
+        List<Question> all = questionRepository.findByInterviewIdOrderByOrderIndexAsc(interview.getId());
+        long answeredCount = all.stream()
+                .filter(q -> answerRepository.existsByQuestionId(q.getId()))
+                .count();
+        long followUpCount = all.stream()
+                .filter(q -> q.getParentQuestion() != null)
+                .count();
+        List<Question> trailingPreGenerated = all.stream()
+                .filter(q -> !q.getId().equals(current.getId())
+                        && q.getParentQuestion() == null
+                        && !answerRepository.existsByQuestionId(q.getId()))
+                .collect(Collectors.toList());
+
+        if (Boolean.TRUE.equals(answer.isFollowUpRecommended())
+                && followUpCount < 2
+                && answeredCount < interview.getMaxQuestions()
+                && (all.size() < interview.getMaxQuestions() || !trailingPreGenerated.isEmpty())) {
+            try {
+                Map<String, Object> followUp = aiClient.generateFollowUp(
+                        current.getQuestionText(), answer.getAnswerText(),
+                        answer.getAiFeedback(), interview.getJobRole(), interview.getExperienceLevel());
+                String text = (String) followUp.getOrDefault("follow_up_question", "");
+                if (text != null && !text.isBlank()) {
+                    UUID removedId = null;
+                    if (all.size() >= interview.getMaxQuestions() && !trailingPreGenerated.isEmpty()) {
+                        Question trailing = trailingPreGenerated.get(trailingPreGenerated.size() - 1);
+                        final UUID trailingId = trailing.getId();
+                        removedId = trailingId;
+                        if (interview.getQuestions() != null) {
+                            interview.getQuestions().removeIf(q -> trailingId.equals(q.getId()));
+                        }
+                        questionRepository.delete(trailing);
+                        questionRepository.flush();
                     }
-                } catch (Exception e) {
-                    log.warn("Follow-up generation failed: {}", e.getMessage());
+
+                    int insertOrder = current.getOrderIndex() + 1;
+                    for (Question q : all) {
+                        if ((removedId == null || !removedId.equals(q.getId()))
+                                && q.getOrderIndex() >= insertOrder
+                                && !answerRepository.existsByQuestionId(q.getId())) {
+                            q.setOrderIndex(q.getOrderIndex() + 1);
+                            questionRepository.save(q);
+                        }
+                    }
+
+                    Question fq = new Question();
+                    fq.setInterview(interview);
+                    fq.setParentQuestion(current);
+                    fq.setQuestionText(text);
+                    fq.setType("follow_up");
+                    fq.setOrderIndex(insertOrder);
+                    fq.setExpectedFocusJson(toJsonString(parseListFromObject(followUp.getOrDefault("expected_focus", List.of()))));
+                    fq.setAiMetadataJson(toJson(followUp));
+                    return questionRepository.save(fq);
                 }
+            } catch (Exception e) {
+                log.warn("Follow-up generation failed: {}", e.getMessage());
             }
         }
 
-        List<Question> all = questionRepository.findByInterviewIdOrderByOrderIndexAsc(interview.getId());
-        return all.stream()
+        List<Question> refreshed = questionRepository.findByInterviewIdOrderByOrderIndexAsc(interview.getId());
+        return refreshed.stream()
                 .filter(q -> !answerRepository.existsByQuestionId(q.getId()))
                 .findFirst()
                 .orElse(null);

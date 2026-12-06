@@ -41,23 +41,23 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public DashboardDto.DashboardResponse getDashboard(UUID userId) {
         List<Interview> interviews = interviewRepository.findCompletedByUserId(userId);
-        int total = interviews.size();
-
-        BigDecimal averageScore = BigDecimal.ZERO;
-        List<BigDecimal> scoredScores = interviews.stream()
-                .map(Interview::getOverallScore)
-                .filter(Objects::nonNull)
+        List<Interview> scoredInterviews = interviews.stream()
+                .filter(i -> i.getOverallScore() != null && !answerRepository.findByInterviewId(i.getId()).isEmpty())
                 .collect(Collectors.toList());
-        if (!scoredScores.isEmpty()) {
-            double sum = scoredScores.stream()
+        int total = scoredInterviews.size();
+
+        BigDecimal averageScore = null;
+        if (!scoredInterviews.isEmpty()) {
+            double sum = scoredInterviews.stream()
+                    .map(Interview::getOverallScore)
                     .mapToDouble(BigDecimal::doubleValue)
                     .sum();
-            averageScore = BigDecimal.valueOf(sum / scoredScores.size()).setScale(2, RoundingMode.HALF_UP);
+            averageScore = BigDecimal.valueOf(sum / scoredInterviews.size()).setScale(2, RoundingMode.HALF_UP);
         }
 
-        // Strongest skills: job roles from interviews with score >= 75
-        List<String> strongestSkills = interviews.stream()
-                .filter(i -> i.getOverallScore() != null && i.getOverallScore().compareTo(BigDecimal.valueOf(75)) >= 0)
+        // Strongest skills: job roles from scored interviews with score >= 75
+        List<String> strongestSkills = scoredInterviews.stream()
+                .filter(i -> i.getOverallScore().compareTo(BigDecimal.valueOf(75)) >= 0)
                 .map(Interview::getJobRole)
                 .distinct()
                 .collect(Collectors.toList());
@@ -76,9 +76,9 @@ public class DashboardService {
                         answerRepository.findByInterviewId(i.getId()).size()))
                 .collect(Collectors.toList());
 
-        // Progress over time: group completed interviews by month
+        // Progress over time: group scored completed interviews by month
         Map<String, List<BigDecimal>> byMonth = new TreeMap<>();
-        for (Interview i : interviews) {
+        for (Interview i : scoredInterviews) {
             if (i.getCompletedAt() != null) {
                 String period = i.getCompletedAt().atZone(ZoneId.systemDefault()).format(PERIOD_FMT);
                 byMonth.computeIfAbsent(period, k -> new ArrayList<>()).add(i.getOverallScore());

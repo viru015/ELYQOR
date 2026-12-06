@@ -66,7 +66,7 @@ public class ReportService {
                     answer == null ? List.of() : parseStringList(answer.getMissingConceptsJson()),
                     answer == null ? List.of() : parseStringList(answer.getImprovementsJson()),
                     answer == null ? null : answer.getBetterExample(),
-                    answer != null ? q.getParentQuestion() != null : false,
+                    q.getParentQuestion() != null,
                     answer == null ? null : answer.getEvaluationStatus(),
                     answer == null ? Map.of() : parseCriteriaMap(answer.getCriteriaJson()),
                     answer == null ? null : answer.getCreatedAt().toString()

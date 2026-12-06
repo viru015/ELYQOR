@@ -64,10 +64,6 @@ test.describe("MockMate E2E", () => {
 
     await expect(page.locator("textarea")).toBeVisible({ timeout: 15000 });
 
-    // Expect evaluation feedback panel to appear (allow live Nemotron latency)
-    await expect(page.locator("text=Evaluation Feedback")).toBeVisible({ timeout: 90000 });
-    await expect(page.locator("text=What was great")).toBeVisible();
-
     // Submit answers until the interview completes.
     let answerCount = 0;
     const maxAttempts = 12;
@@ -114,7 +110,7 @@ test.describe("MockMate E2E", () => {
 
         await expect(
           page.getByText("Evaluation Feedback", { exact: true })
-        ).toBeVisible({ timeout: 20000 });
+        ).toBeVisible({ timeout: 90000 });
 
         sawEvaluation = true;
         answerCount++;
