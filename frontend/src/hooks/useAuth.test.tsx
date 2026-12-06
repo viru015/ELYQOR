@@ -102,10 +102,19 @@ describe("useAuth", () => {
 });
 
 describe("api helpers", () => {
-  it("extractMessage pulls message from response", () => {
+  it("extractMessage pulls message from response, cleans Spring 404 prefixes, and explains timeouts", () => {
     expect(typeof extractMessage).toBe("function");
     expect(extractMessage({ message: "direct" })).toBe("direct");
     expect(extractMessage({ response: { data: { message: "boom" } } })).toContain("boom");
+    expect(
+      extractMessage({ response: { data: { message: '404 NOT_FOUND "Interview not found with id: 123"' } } }),
+    ).toBe("Interview not found with id: 123");
+    expect(
+      extractMessage({ response: { data: { message: "org.hibernate.exception.SQLGrammarException: relation missing" } } }),
+    ).toBe("An unexpected server error occurred. Please try again.");
+    expect(extractMessage({ code: "ECONNABORTED", message: "timeout of 120000ms exceeded" })).toContain(
+      "took too long to respond",
+    );
   });
 
   it("apiLogin posts and returns payload", async () => {

@@ -394,6 +394,7 @@ export default function Profile() {
                     { label: "Balanced (Technical + Behavioral)", value: "balanced" },
                     { label: "Technical Deep Dive", value: "technical" },
                     { label: "Behavioral & Leadership", value: "behavioral" },
+                    { label: "HR & Culture Alignment", value: "hr" },
                     { label: "System Architecture", value: "architecture" },
                   ]}
                 />

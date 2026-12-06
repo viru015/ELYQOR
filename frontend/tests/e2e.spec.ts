@@ -37,10 +37,9 @@ test.describe("MockMate E2E", () => {
     await expect(page.locator('input[id="password"]')).toBeVisible();
   });
 
-  test("full interview flow: register, configure, answer, completion, report and dashboard", async ({ page }) => {
+  test("full interview flow: register, configure, interview, answer, completion, report and dashboard", async ({ page }) => {
+    test.setTimeout(150000);
     const email = `e2e${Date.now()}@test.com`;
-
-    // Register
     await page.goto("/register", { waitUntil: "networkidle" });
     await page.fill('input[id="fullName"]', fullName);
     await page.fill('input[id="email"]', email);
@@ -55,14 +54,19 @@ test.describe("MockMate E2E", () => {
       timeout: 10000,
     });
     await page.fill('input[id="jobRole"]', "Software Engineer");
+    await page.getByRole("button", { name: "3", exact: true }).click();
     await page.click("button:has-text('Start interview')");
-    await page.waitForURL(/\/interview\//, { timeout: 20000 });
+    await page.waitForURL(/\/interview\//, { timeout: 90000 });
 
     const match = page.url().match(/\/interview\/([^/]+)/);
     const interviewId = match?.[1];
     expect(interviewId).toBeTruthy();
 
     await expect(page.locator("textarea")).toBeVisible({ timeout: 15000 });
+
+    // Expect evaluation feedback panel to appear (allow live Nemotron latency)
+    await expect(page.locator("text=Evaluation Feedback")).toBeVisible({ timeout: 90000 });
+    await expect(page.locator("text=What was great")).toBeVisible();
 
     // Submit answers until the interview completes.
     let answerCount = 0;

@@ -166,4 +166,104 @@ describe("InterviewRoom", () => {
     expect(await screen.findByText("Submitted answer")).toBeInTheDocument();
     expect(screen.getByText("Partitioned PostgreSQL with Redis write-through.")).toBeInTheDocument();
   });
+
+  it("shows Next question instead of Follow-up queued when nextQuestion.followUp is false", async () => {
+    mocks.apiSubmitAnswer.mockResolvedValueOnce({
+      answer: {
+        id: "a-1",
+        questionId: "q-1",
+        answerText: "Short draft.",
+        aiScore: 25,
+        aiFeedback: "",
+        strengths: [],
+        weaknesses: ["Incomplete"],
+        missingConcepts: [],
+        improvements: ["Elaborate"],
+        betterExample: null,
+        followUpRecommended: true,
+        evaluationStatus: "COMPLETED",
+        createdAt: "2026-12-06T07:05:00Z",
+      },
+      nextQuestion: {
+        id: "q-2",
+        questionText: "Unrelated next topic question.",
+        questionType: "technical",
+        orderIndex: 2,
+        followUp: false,
+      },
+      interviewCompleted: false,
+    });
+
+    renderRoom();
+
+    await screen.findByText("Describe a system you architected.");
+    fireEvent.change(screen.getByLabelText("Your response"), { target: { value: "Short draft." } });
+    fireEvent.click(screen.getByRole("button", { name: /submit answer/i }));
+
+    expect(await screen.findByRole("button", { name: /next question/i })).toBeInTheDocument();
+    expect(screen.queryByText("Follow-up queued")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /answer follow-up/i })).not.toBeInTheDocument();
+  });
+
+  it("recovers next question via report instead of ending early when intermediate evaluation fails", async () => {
+    mocks.apiSubmitAnswer.mockResolvedValueOnce({
+      answer: {
+        id: "a-1",
+        questionId: "q-1",
+        answerText: "Valid architecture response.",
+        aiScore: null,
+        aiFeedback: null,
+        strengths: [],
+        weaknesses: [],
+        missingConcepts: [],
+        improvements: [],
+        betterExample: null,
+        followUpRecommended: false,
+        evaluationStatus: "FAILED",
+        createdAt: "2026-12-06T07:05:00Z",
+      },
+      nextQuestion: null,
+      interviewCompleted: false,
+    });
+    mocks.apiGetReport.mockResolvedValueOnce({
+      interviewId: "iv-1",
+      jobRole: "Software Engineer",
+      experienceLevel: "Mid",
+      difficulty: "Medium",
+      overallScore: null,
+      totalQuestions: 3,
+      answeredQuestions: 1,
+      createdAt: "2026-12-06T07:00:00Z",
+      questions: [
+        {
+          questionId: "q-1",
+          questionText: "Describe a system you architected.",
+          questionType: "opening",
+          orderIndex: 1,
+          answerText: "Valid architecture response.",
+          score: null,
+          evaluationStatus: "FAILED",
+        },
+        {
+          questionId: "q-2",
+          questionText: "Recovered second question.",
+          questionType: "technical",
+          orderIndex: 2,
+          answerText: null,
+        },
+      ],
+      weakAreas: [],
+      recommendations: [],
+    });
+
+    renderRoom();
+
+    await screen.findByText("Describe a system you architected.");
+    fireEvent.change(screen.getByLabelText("Your response"), { target: { value: "Valid architecture response." } });
+    fireEvent.click(screen.getByRole("button", { name: /submit answer/i }));
+
+    expect(await screen.findByText("Answer saved, AI evaluation unavailable")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /next question/i }));
+    expect(await screen.findByText("Recovered second question.")).toBeInTheDocument();
+  });
 });

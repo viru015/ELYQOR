@@ -63,7 +63,7 @@ export default function Dashboard() {
   const totalInterviewsCount = interviews.length;
   const completedInterviews = interviews.filter((i) => i.status === "COMPLETED");
   const completedCount = dashboard?.totalInterviews ?? completedInterviews.length;
-  const averageScore = dashboard?.averageScore ?? null;
+  const averageScore = completedCount > 0 ? (dashboard?.averageScore ?? null) : null;
   const avgRating = getScoreRating(averageScore);
   const recentList = interviews.slice(0, 6);
 
@@ -164,13 +164,14 @@ export default function Dashboard() {
               title="Average score"
               value={averageScore == null ? "—" : `${averageScore.toFixed(1)}`}
               suffix={averageScore == null ? undefined : "/ 100"}
+              subtitle={averageScore == null ? "Complete a session to see score" : undefined}
               badge={averageScore != null ? <Badge variant={avgRating.variant}>{avgRating.label}</Badge> : undefined}
               icon={<TrendingUp className="h-5 w-5" />}
             />
             <StatCard
               title="Weak skill areas"
               value={dashboard?.weakSkillAreas.length ?? 0}
-              subtitle="Categories scoring below 60"
+              subtitle="Topics & categories below 60"
               icon={<AlertTriangle className="h-5 w-5" />}
             />
           </div>
@@ -255,13 +256,16 @@ export default function Dashboard() {
                       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Areas requiring improvement
                       </h4>
-                      {dashboard && dashboard.weakSkillAreas.length > 0 ? (
+                      {weakAreas.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
-                          {dashboard.weakSkillAreas.map((area) => (
+                          {weakAreas.slice(0, 8).map((area) => (
                             <Badge key={area} variant="warning" className="capitalize">
                               {area.replace(/_/g, " ")}
                             </Badge>
                           ))}
+                          {weakAreas.length > 8 && (
+                            <Badge variant="neutral">+{weakAreas.length - 8} more</Badge>
+                          )}
                         </div>
                       ) : (
                         <p className="text-xs text-slate-500 dark:text-slate-400">
