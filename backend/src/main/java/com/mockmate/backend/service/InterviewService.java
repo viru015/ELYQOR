@@ -8,6 +8,7 @@ import com.mockmate.backend.dto.InterviewDto.InterviewStartResult;
 import com.mockmate.backend.dto.InterviewDto.AnswerSubmissionResult;
 import com.mockmate.backend.entity.Answer;
 import com.mockmate.backend.entity.Interview;
+import com.mockmate.backend.entity.Profile;
 import com.mockmate.backend.entity.Question;
 import com.mockmate.backend.entity.User;
 import com.mockmate.backend.repository.AnswerRepository;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -112,11 +114,18 @@ public class InterviewService {
                     "Interview is already " + interview.getStatus(), "INTERVIEW_NOT_CREATED");
         }
 
-        Map<String, Object> context = Map.of(
-                "job_role", interview.getJobRole(),
-                "experience_level", interview.getExperienceLevel(),
-                "difficulty", interview.getDifficulty()
-        );
+        UUID ownerUserId = interview.getUser().getId();
+        User user = userRepository.findById(ownerUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", ownerUserId));
+        Profile profile = user.getProfile();
+        Map<String, Object> context = new LinkedHashMap<>();
+        context.put("job_role", interview.getJobRole());
+        context.put("experience_level", interview.getExperienceLevel());
+        context.put("difficulty", interview.getDifficulty());
+        if (profile != null) {
+            context.put("target_role", profile.getTargetRole());
+            context.put("preferences", profile.getPreferencesJson());
+        }
         Map<String, Object> aiResult;
         try {
             aiResult = aiClient.generateQuestions(
@@ -195,12 +204,33 @@ public class InterviewService {
             answer.setEvaluationStatus(Answer.EvaluationStatus.FAILED);
             answer.setEvaluationError(e.getMessage());
             answerRepository.save(answer);
-            return buildSubmissionResult(interview, answer, null);
+            Question nextQuestion = decideNextQuestion(interview, question, answer);
+            if (nextQuestion == null) {
+                completeInterview(interview);
+                return buildSubmissionResult(interview, answer, null);
+            }
+            return buildSubmissionResult(interview, answer, nextQuestion);
         }
 
         score = normalizeScore(evaluation);
         answer.setAiScore(score);
         answer.setAiFeedback((String) evaluation.getOrDefault("feedback", ""));
+        if ((answer.getAiFeedback() == null || answer.getAiFeedback().isBlank())
+                && (answer.getStrengthsJson() != null || answer.getWeaknessesJson() != null)) {
+            StringBuilder fb = new StringBuilder();
+            List<String> strengths = parseStringList(answer.getStrengthsJson());
+            List<String> weaknesses = parseStringList(answer.getWeaknessesJson());
+            if (!strengths.isEmpty()) {
+                fb.append("Strengths: ").append(String.join(", ", strengths)).append(". ");
+            }
+            if (!weaknesses.isEmpty()) {
+                fb.append("Weaknesses: ").append(String.join(", ", weaknesses)).append(". ");
+            }
+            if (fb.isEmpty()) {
+                fb.append("Evaluation completed. See detailed criteria and suggestions below.");
+            }
+            answer.setAiFeedback(fb.toString().trim());
+        }
         answer.setStrengthsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("strengths", List.of()))));
         answer.setWeaknessesJson(toJsonString(parseListFromObject(evaluation.getOrDefault("weaknesses", List.of()))));
         answer.setMissingConceptsJson(toJsonString(parseListFromObject(evaluation.getOrDefault("missing_concepts", List.of()))));
