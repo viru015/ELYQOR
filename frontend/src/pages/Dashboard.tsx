@@ -272,7 +272,12 @@ export default function Dashboard() {
                             className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
                           >
                             <td className="px-6 py-4 font-medium text-slate-900 dark:text-white">
-                              {item.jobRole}
+                              <div className="flex items-center gap-2">
+                                <span>{item.jobRole}</span>
+                                {item.interviewMode === "VOICE" && (
+                                  <Badge variant="primary" className="text-[10px]">Voice</Badge>
+                                )}
+                              </div>
                             </td>
                             <td className="px-4 py-4 text-slate-600 dark:text-slate-300">
                               {item.experienceLevel} · {item.difficulty}
@@ -304,7 +309,15 @@ export default function Dashboard() {
                                 </Button>
                               ) : (
                                 <Button size="sm" asChild>
-                                  <Link to={`/interview/${item.id}`}>Resume</Link>
+                                  <Link
+                                    to={
+                                      item.interviewMode === "VOICE"
+                                        ? `/voice-interview/${item.id}`
+                                        : `/interview/${item.id}`
+                                    }
+                                  >
+                                    Resume
+                                  </Link>
                                 </Button>
                               )}
                             </td>
@@ -353,7 +366,15 @@ export default function Dashboard() {
                             </Button>
                           ) : (
                             <Button size="sm" asChild>
-                              <Link to={`/interview/${item.id}`}>Resume</Link>
+                              <Link
+                                to={
+                                  item.interviewMode === "VOICE"
+                                    ? `/voice-interview/${item.id}`
+                                    : `/interview/${item.id}`
+                                }
+                              >
+                                Resume
+                              </Link>
                             </Button>
                           )}
                         </div>

@@ -10,6 +10,7 @@ const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const InterviewConfig = lazy(() => import("@/pages/InterviewConfig"));
 const InterviewRoom = lazy(() => import("@/pages/InterviewRoom"));
+const VoiceInterviewRoom = lazy(() => import("@/pages/VoiceInterviewRoom"));
 const Completion = lazy(() => import("@/pages/Completion"));
 const Report = lazy(() => import("@/pages/Report"));
 const History = lazy(() => import("@/pages/History"));
@@ -56,6 +57,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <InterviewRoom />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/voice-interview/:id"
+          element={
+            <ProtectedRoute>
+              <VoiceInterviewRoom />
             </ProtectedRoute>
           }
         />

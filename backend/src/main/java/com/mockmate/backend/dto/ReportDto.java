@@ -78,6 +78,7 @@ public class ReportDto {
         private String jobRole;
         private String experienceLevel;
         private String difficulty;
+        private String interviewMode = "TEXT";
         private BigDecimal overallScore;
         private Integer totalQuestions;
         private Integer answeredQuestions;
@@ -94,10 +95,19 @@ public class ReportDto {
                                BigDecimal overallScore, Integer totalQuestions, Integer answeredQuestions,
                                String startedAt, String completedAt, String createdAt,
                                List<QuestionReport> questions, List<String> weakAreas, List<String> recommendations) {
+            this(interviewId, jobRole, experienceLevel, difficulty, "TEXT", overallScore, totalQuestions,
+                    answeredQuestions, startedAt, completedAt, createdAt, questions, weakAreas, recommendations);
+        }
+
+        public InterviewReport(String interviewId, String jobRole, String experienceLevel, String difficulty,
+                               String interviewMode, BigDecimal overallScore, Integer totalQuestions,
+                               Integer answeredQuestions, String startedAt, String completedAt, String createdAt,
+                               List<QuestionReport> questions, List<String> weakAreas, List<String> recommendations) {
             this.interviewId = interviewId;
             this.jobRole = jobRole;
             this.experienceLevel = experienceLevel;
             this.difficulty = difficulty;
+            this.interviewMode = interviewMode != null ? interviewMode : "TEXT";
             this.overallScore = overallScore;
             this.totalQuestions = totalQuestions;
             this.answeredQuestions = answeredQuestions;
@@ -117,6 +127,8 @@ public class ReportDto {
         public void setExperienceLevel(String experienceLevel) { this.experienceLevel = experienceLevel; }
         public String getDifficulty() { return difficulty; }
         public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
+        public String getInterviewMode() { return interviewMode; }
+        public void setInterviewMode(String interviewMode) { this.interviewMode = interviewMode; }
         public BigDecimal getOverallScore() { return overallScore; }
         public void setOverallScore(BigDecimal overallScore) { this.overallScore = overallScore; }
         public Integer getTotalQuestions() { return totalQuestions; }

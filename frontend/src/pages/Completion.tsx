@@ -82,10 +82,15 @@ export default function Completion() {
             <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
               <Award className="h-7 w-7" aria-hidden="true" />
             </div>
-            <Badge variant={statusInfo.variant} className="mb-3">
-              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              {statusInfo.label}
-            </Badge>
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+              <Badge variant={statusInfo.variant}>
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                {statusInfo.label}
+              </Badge>
+              {interview.interviewMode === "VOICE" && (
+                <Badge variant="primary">Real-Time Voice</Badge>
+              )}
+            </div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
               Interview complete
             </h1>

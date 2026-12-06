@@ -10,6 +10,12 @@ import type {
   Profile,
   ProfileUpdateRequest,
   User,
+  VoiceCompleteResponse,
+  VoiceConfig,
+  VoiceHeartbeatResponse,
+  VoiceSessionResponse,
+  VoiceTranscriptEntry,
+  VoiceTranscriptInput,
 } from "@/types";
 import { api, extractMessage } from "@/services/api";
 
@@ -99,6 +105,7 @@ export async function apiCreateInterview(body: {
   difficulty: string;
   durationMinutes: number;
   maxQuestions: number;
+  interviewMode?: "TEXT" | "VOICE";
 }): Promise<Interview> {
   const res = await api.post<Interview>("/interviews", body);
   return res.data;
@@ -143,6 +150,62 @@ export async function apiGetReport(id: string): Promise<InterviewReport> {
 
 export async function apiGetDashboard(): Promise<DashboardResponse> {
   const res = await api.get<DashboardResponse>("/dashboard");
+  return res.data;
+}
+
+export async function apiGetVoiceConfig(): Promise<VoiceConfig> {
+  const res = await api.get<VoiceConfig>("/voice/config");
+  return res.data;
+}
+
+export async function apiCreateVoiceSession(
+  interviewId: string,
+  options?: { provider?: string; voice?: string },
+): Promise<VoiceSessionResponse> {
+  const res = await api.post<VoiceSessionResponse>(
+    `/voice/interviews/${interviewId}/sessions`,
+    options ?? {},
+  );
+  return res.data;
+}
+
+export async function apiSaveVoiceTranscripts(
+  interviewId: string,
+  sessionId: string,
+  entries: VoiceTranscriptInput[],
+): Promise<VoiceTranscriptEntry[]> {
+  const res = await api.post<VoiceTranscriptEntry[]>(
+    `/voice/interviews/${interviewId}/sessions/${sessionId}/transcripts`,
+    { entries },
+  );
+  return res.data;
+}
+
+export async function apiGetVoiceTranscript(interviewId: string): Promise<VoiceTranscriptEntry[]> {
+  const res = await api.get<VoiceTranscriptEntry[]>(`/voice/interviews/${interviewId}/transcript`);
+  return res.data;
+}
+
+export async function apiVoiceHeartbeat(
+  interviewId: string,
+  sessionId: string,
+): Promise<VoiceHeartbeatResponse> {
+  const res = await api.post<VoiceHeartbeatResponse>(
+    `/voice/interviews/${interviewId}/sessions/${sessionId}/heartbeat`,
+  );
+  return res.data;
+}
+
+export async function apiCompleteVoiceSession(
+  interviewId: string,
+  sessionId: string,
+  entries: VoiceTranscriptInput[],
+  endReason?: string,
+): Promise<VoiceCompleteResponse> {
+  const res = await api.post<VoiceCompleteResponse>(
+    `/voice/interviews/${interviewId}/sessions/${sessionId}/complete`,
+    { entries, endReason },
+  );
   return res.data;
 }
 

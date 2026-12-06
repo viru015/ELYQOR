@@ -33,6 +33,8 @@ export type ProfileUpdateRequest = {
   preferences: Record<string, unknown>;
 };
 
+export type InterviewMode = "TEXT" | "VOICE";
+
 export type InterviewStatus = "CREATED" | "ACTIVE" | "COMPLETED" | "ABANDONED";
 
 export type Interview = {
@@ -43,6 +45,7 @@ export type Interview = {
   durationMinutes: number;
   maxQuestions: number;
   status: InterviewStatus | string;
+  interviewMode?: InterviewMode | string;
   overallScore?: number | null;
   startedAt?: string | null;
   completedAt?: string | null;
@@ -55,6 +58,7 @@ export type InterviewSummary = {
   experienceLevel: string;
   difficulty: string;
   status: InterviewStatus | string;
+  interviewMode?: InterviewMode | string;
   overallScore?: number | null;
   completedAt?: string | null;
   questionCount: number;
@@ -135,6 +139,7 @@ export type InterviewReport = {
   jobRole: string;
   experienceLevel: string;
   difficulty: string;
+  interviewMode?: InterviewMode | string;
   overallScore?: number | null;
   totalQuestions: number;
   answeredQuestions: number;
@@ -166,4 +171,81 @@ export type ApiError = {
   message: string;
   path: string;
   timestamp: string;
+};
+
+export type VoiceProviderStatus = {
+  providerId: string;
+  displayName: string;
+  freeTier: boolean;
+  configured: boolean;
+  available: boolean;
+  model: string;
+  defaultVoice: string;
+  supportedVoices: string[];
+  statusReason: string;
+  quotaExceeded: boolean;
+};
+
+export type VoiceConfig = {
+  available: boolean;
+  activeProvider: string;
+  providerDisplayName: string;
+  freeTier: boolean;
+  allowLocalFallback: boolean;
+  model: string;
+  defaultVoice: string;
+  supportedVoices: string[];
+  textModeAvailable: boolean;
+  message: string;
+  providers: Record<string, VoiceProviderStatus>;
+};
+
+export type VoiceSessionResponse = {
+  sessionId: string;
+  interviewId: string;
+  provider: string;
+  providerDisplayName: string;
+  freeTier: boolean;
+  fallbackActivated: boolean;
+  model: string;
+  voice: string;
+  status: string;
+  wsPath: string;
+  remainingSeconds: number;
+  maxQuestions: number;
+  openingPrompt: string;
+};
+
+export type VoiceSpeaker = "AI" | "CANDIDATE" | "SYSTEM";
+
+export type VoiceTranscriptInput = {
+  speaker: VoiceSpeaker;
+  transcriptText: string;
+  realtimeItemId?: string;
+  sequenceIndex: number;
+  isFinal: boolean;
+  spokenAt: string;
+};
+
+export type VoiceTranscriptEntry = {
+  id: string;
+  speaker: VoiceSpeaker | string;
+  transcriptText: string;
+  realtimeItemId?: string | null;
+  sequenceIndex: number;
+  isFinal: boolean;
+  spokenAt?: string | null;
+  questionId?: string | null;
+};
+
+export type VoiceHeartbeatResponse = {
+  sessionId: string;
+  status: string;
+  remainingSeconds: number;
+  shouldEnd: boolean;
+};
+
+export type VoiceCompleteResponse = {
+  interview: Interview;
+  report: InterviewReport;
 };

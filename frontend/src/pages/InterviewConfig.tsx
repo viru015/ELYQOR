@@ -5,6 +5,8 @@ import {
   ArrowRight,
   Clock,
   Layers,
+  MessageSquareText,
+  Mic,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
@@ -16,9 +18,11 @@ import { Badge } from "@/components/ui/Badge";
 import {
   apiCreateInterview,
   apiGetProfile,
+  apiGetVoiceConfig,
   apiStartInterview,
   extractMessage,
 } from "@/hooks/useAuth";
+import type { InterviewMode, VoiceConfig } from "@/types";
 
 const LEVELS = ["Intern", "Entry", "Mid", "Senior", "Staff", "Principal"];
 const DIFFICULTIES = [
@@ -41,6 +45,9 @@ export default function InterviewConfig() {
   const navigate = useNavigate();
 
   const [jobRole, setJobRole] = useState("");
+  const [interviewMode, setInterviewMode] = useState<InterviewMode>("TEXT");
+  const [selectedProvider, setSelectedProvider] = useState<string>("gemini-live");
+  const [voiceConfig, setVoiceConfig] = useState<VoiceConfig | null>(null);
   const [experienceLevel, setExperienceLevel] = useState("Mid");
   const [difficulty, setDifficulty] = useState("Medium");
   const [durationMinutes, setDurationMinutes] = useState(30);
@@ -69,6 +76,17 @@ export default function InterviewConfig() {
       .catch(() => {
         // Non-blocking: user can still configure manually
       });
+    apiGetVoiceConfig()
+      .then((cfg) => {
+        if (!active) return;
+        setVoiceConfig(cfg);
+        if (cfg.activeProvider) {
+          setSelectedProvider(cfg.activeProvider);
+        }
+      })
+      .catch(() => {
+        // Non-blocking
+      });
     return () => {
       active = false;
     };
@@ -88,20 +106,28 @@ export default function InterviewConfig() {
 
     setSubmitting(true);
     try {
-      const interview = await apiCreateInterview({
+      const payload = {
         jobRole: trimmedRole,
         experienceLevel,
         difficulty,
         durationMinutes,
         maxQuestions,
-      });
-      const started = await apiStartInterview(interview.id);
-      navigate(`/interview/${interview.id}`, {
-        state: {
-          initialInterview: started.interview,
-          initialQuestion: started.firstQuestion,
-        },
-      });
+        ...(interviewMode === "VOICE" ? { interviewMode: "VOICE" as const } : {}),
+      };
+      const interview = await apiCreateInterview(payload);
+      if (interviewMode === "VOICE") {
+        navigate(`/voice-interview/${interview.id}`, {
+          state: { preferredProvider: selectedProvider },
+        });
+      } else {
+        const started = await apiStartInterview(interview.id);
+        navigate(`/interview/${interview.id}`, {
+          state: {
+            initialInterview: started.interview,
+            initialQuestion: started.firstQuestion,
+          },
+        });
+      }
     } catch (err) {
       setError(extractMessage(err));
     } finally {
@@ -125,6 +151,111 @@ export default function InterviewConfig() {
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12" noValidate>
         <div className="space-y-6 lg:col-span-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Mic className="h-4 w-4 text-brand-500" aria-hidden="true" />
+                Interview mode
+              </CardTitle>
+              <CardDescription>
+                Choose between a real-time spoken voice interview or a written text interview.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setInterviewMode("TEXT")}
+                className={cn(
+                  "rounded-xl border p-4 text-left transition-all",
+                  interviewMode === "TEXT"
+                    ? "border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-500/20"
+                    : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-navy-900",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                    <MessageSquareText className="h-4 w-4 text-brand-500" aria-hidden="true" />
+                    Text Interview
+                  </span>
+                  <Badge variant="neutral">Written</Badge>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Write structured responses with instant per-question scoring and follow-ups.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setInterviewMode("VOICE")}
+                className={cn(
+                  "rounded-xl border p-4 text-left transition-all",
+                  interviewMode === "VOICE"
+                    ? "border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-500/20"
+                    : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-navy-900",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                    <Mic className="h-4 w-4 text-brand-500" aria-hidden="true" />
+                    Real-Time AI Voice
+                  </span>
+                  <Badge variant={voiceConfig?.available ? "success" : "warning"}>
+                    {voiceConfig?.available
+                      ? voiceConfig.activeProvider === "self-hosted"
+                        ? "Self-Hosted Ready"
+                        : "Gemini Live Free Tier"
+                      : "Setup Required"}
+                  </Badge>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Live conversational voice interview via Gemini Live API (free tier) or local self-hosted voice stack.
+                </p>
+              </button>
+            </CardContent>
+            {interviewMode === "VOICE" && voiceConfig && (
+              <div className="border-t border-slate-200/80 px-6 pb-6 pt-4 dark:border-white/10">
+                <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Zero-cost voice provider selection
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Object.values(voiceConfig.providers || {}).map((prov) => {
+                    const active = selectedProvider === prov.providerId;
+                    return (
+                      <button
+                        key={prov.providerId}
+                        type="button"
+                        onClick={() => setSelectedProvider(prov.providerId)}
+                        className={cn(
+                          "rounded-xl border p-3 text-left text-xs transition-all",
+                          active
+                            ? "border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-500/20"
+                            : "border-slate-200 bg-white dark:border-white/10 dark:bg-navy-900",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {prov.displayName}
+                          </span>
+                          <Badge variant={prov.available ? "success" : prov.quotaExceeded ? "danger" : "neutral"}>
+                            {prov.available ? "Ready" : prov.quotaExceeded ? "Quota Limit" : "Not Configured"}
+                          </Badge>
+                        </div>
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                          {prov.statusReason}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!voiceConfig.available && (
+                  <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
+                    No voice provider is currently active ({voiceConfig.message}). Text Interview mode remains available anytime.
+                  </p>
+                )}
+              </div>
+            )}
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -347,6 +478,7 @@ export default function InterviewConfig() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <dl className="space-y-3 text-sm">
+                  <SummaryRow label="Mode" value={interviewMode === "VOICE" ? "Real-Time Voice" : "Text"} />
                   <SummaryRow label="Role" value={jobRole.trim() || "Not set yet"} />
                   <SummaryRow label="Experience" value={experienceLevel} />
                   <SummaryRow label="Difficulty" value={difficulty} />
@@ -374,7 +506,9 @@ export default function InterviewConfig() {
                 </Button>
 
                 <p className="text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Text-based practice session. AI evaluation is for preparation feedback and skill growth.
+                  {interviewMode === "VOICE"
+                    ? "Uses zero-cost-first voice provider (Gemini Live free tier or self-hosted local stack). Transcripts are evaluated at completion."
+                    : "Text-based practice session. AI evaluation is for preparation feedback and skill growth."}
                 </p>
               </CardContent>
             </Card>

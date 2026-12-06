@@ -20,6 +20,10 @@ import jakarta.persistence.OneToMany;
 @Table(name = "interviews")
 public class Interview {
 
+    public enum Mode {
+        TEXT, VOICE
+    }
+
     public enum Status {
         CREATED, ACTIVE, COMPLETED, ABANDONED
     }
@@ -56,6 +60,15 @@ public class Interview {
 
     @Column(name = "status", nullable = false, length = 30)
     private String status = Status.CREATED.name();
+
+    @Column(name = "interview_mode", nullable = false, length = 20)
+    private String interviewMode = Mode.TEXT.name();
+
+    @Column(name = "voice_provider", length = 50)
+    private String voiceProvider;
+
+    @Column(name = "voice_model", length = 100)
+    private String voiceModel;
 
     @Column(name = "overall_score", precision = 5, scale = 2)
     @DecimalMin("0")
@@ -119,4 +132,14 @@ public class Interview {
     public void setStatus(Status status) {
         this.status = status.name();
     }
+
+    public String getInterviewMode() { return interviewMode; }
+    public void setInterviewMode(String interviewMode) { this.interviewMode = interviewMode != null ? interviewMode : Mode.TEXT.name(); }
+    public Mode getInterviewModeEnum() { return Mode.valueOf(interviewMode); }
+    public void setInterviewMode(Mode mode) { this.interviewMode = mode.name(); }
+
+    public String getVoiceProvider() { return voiceProvider; }
+    public void setVoiceProvider(String voiceProvider) { this.voiceProvider = voiceProvider; }
+    public String getVoiceModel() { return voiceModel; }
+    public void setVoiceModel(String voiceModel) { this.voiceModel = voiceModel; }
 }

@@ -32,6 +32,22 @@ ai:
     internal-key: ${AI_INTERNAL_KEY:dev-internal-key-change-me}
     timeout-seconds: ${AI_TIMEOUT_SECONDS:30}
 
+voice:
+  provider: ${VOICE_PROVIDER:gemini-live}
+  allow-local-fallback: ${VOICE_ALLOW_LOCAL_FALLBACK:false}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    ws-url: ${GEMINI_LIVE_WS_URL:wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent}
+    models-url: ${GEMINI_MODELS_URL:https://generativelanguage.googleapis.com/v1beta/models}
+    model: ${GEMINI_LIVE_MODEL:gemini-2.5-flash-native-audio-preview-12-2025}
+    fallback-models: ${GEMINI_LIVE_FALLBACK_MODELS:gemini-2.5-flash-native-audio-preview-09-2025,gemini-3.1-flash-live-preview,gemini-2.0-flash-live-001}
+    voice: ${GEMINI_LIVE_VOICE:Aoede}
+    verify-model-availability: ${GEMINI_LIVE_VERIFY_MODEL:true}
+    timeout-seconds: ${GEMINI_LIVE_TIMEOUT_SECONDS:15}
+  self-hosted:
+    enabled: ${SELF_HOSTED_VOICE_ENABLED:false}
+    voice: ${SELF_HOSTED_VOICE:en_US-lessac-medium}
+
 security:
   jwt:
     secret: ${JWT_SECRET:QUFBQUEgQUFBQUEgQUFBQUEgQUFBQUEgQUFBQUEgQUFBQUE=}

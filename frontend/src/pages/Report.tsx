@@ -14,13 +14,14 @@ import { Badge, getScoreRating } from "@/components/ui/Badge";
 import { QuestionSegmentBar, ScoreRing } from "@/components/ui/Progress";
 import { ErrorBanner, PageLoader } from "@/components/ui/States";
 import { EvaluationPanel } from "@/components/evaluation/EvaluationPanel";
-import { apiGetReport, extractMessage } from "@/hooks/useAuth";
-import type { InterviewReport, QuestionReport } from "@/types";
+import { apiGetReport, apiGetVoiceTranscript, extractMessage } from "@/hooks/useAuth";
+import type { InterviewReport, QuestionReport, VoiceTranscriptEntry } from "@/types";
 
 export default function Report() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [report, setReport] = useState<InterviewReport | null>(null);
+  const [voiceTranscript, setVoiceTranscript] = useState<VoiceTranscriptEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -31,6 +32,10 @@ export default function Report() {
     try {
       const data = await apiGetReport(id);
       setReport(data);
+      if (data.interviewMode === "VOICE") {
+        const transcript = await apiGetVoiceTranscript(id).catch(() => []);
+        setVoiceTranscript(transcript);
+      }
     } catch (err) {
       setError(extractMessage(err));
     } finally {
@@ -94,12 +99,17 @@ export default function Report() {
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
               Interview report
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {report.jobRole} · {report.experienceLevel} · {report.difficulty}
-              {report.completedAt
-                ? ` · Completed ${new Date(report.completedAt).toLocaleDateString()}`
-                : ""}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+              <span>
+                {report.jobRole} · {report.experienceLevel} · {report.difficulty}
+                {report.completedAt
+                  ? ` · Completed ${new Date(report.completedAt).toLocaleDateString()}`
+                  : ""}
+              </span>
+              {report.interviewMode === "VOICE" && (
+                <Badge variant="primary">Voice Interview</Badge>
+              )}
+            </div>
           </div>
           <div className="no-print flex flex-wrap items-center gap-2.5">
             <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
@@ -224,6 +234,38 @@ export default function Report() {
             )}
           </div>
         </AccordionCard>
+
+        {/* Full Voice Transcript (when interviewMode === VOICE) */}
+        {voiceTranscript.length > 0 && (
+          <AccordionCard
+            title="Full Voice Transcript"
+            subtitle={`${voiceTranscript.length} recorded speech turns`}
+            defaultOpen={false}
+          >
+            <div className="space-y-2.5 text-sm">
+              {voiceTranscript.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.02]"
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <Badge variant={entry.speaker === "AI" ? "primary" : "success"}>
+                      {entry.speaker === "AI" ? "AI Interviewer" : "Candidate"}
+                    </Badge>
+                    {entry.spokenAt && (
+                      <span className="text-[11px] text-slate-400">
+                        {new Date(entry.spokenAt).toLocaleTimeString()}
+                      </span>
+                    )}
+                  </div>
+                  <p className="leading-relaxed text-slate-700 dark:text-slate-200">
+                    {entry.transcriptText}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </AccordionCard>
+        )}
 
         {/* Question-by-question breakdown */}
         <section className="space-y-4">

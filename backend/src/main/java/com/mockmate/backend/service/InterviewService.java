@@ -65,6 +65,11 @@ public class InterviewService {
         interview.setDifficulty(request.getDifficulty());
         interview.setDurationMinutes(request.getDurationMinutes());
         interview.setMaxQuestions(request.getMaxQuestions());
+        String rawMode = request.getInterviewMode() == null ? "TEXT" : request.getInterviewMode().trim().toUpperCase();
+        if (!"TEXT".equals(rawMode) && !"VOICE".equals(rawMode)) {
+            throw new IllegalArgumentException("interviewMode must be TEXT or VOICE");
+        }
+        interview.setInterviewMode(rawMode);
         interview.setStatus(Interview.Status.CREATED);
         interview = interviewRepository.save(interview);
         log.info("Interview created: {} for user {}", interview.getId(), userId);
@@ -94,6 +99,12 @@ public class InterviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("Interview", "id", interviewId));
         if (!interview.getUser().getId().equals(userId)) {
             throw new AccessDeniedBusinessException("You do not own this interview");
+        }
+        if (interview.getInterviewModeEnum() == Interview.Mode.VOICE) {
+            throw new com.mockmate.backend.exception.BusinessException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Voice interviews must be started through the voice session endpoint",
+                    "VOICE_MODE_REQUIRES_VOICE_SESSION");
         }
         if (interview.getStatusEnum() != Interview.Status.CREATED) {
             throw new com.mockmate.backend.exception.BusinessException(
@@ -359,7 +370,7 @@ public class InterviewService {
     private InterviewDto.InterviewResponse mapResponse(Interview i) {
         return new InterviewDto.InterviewResponse(
                 i.getId().toString(), i.getJobRole(), i.getExperienceLevel(), i.getDifficulty(),
-                i.getDurationMinutes(), i.getMaxQuestions(), i.getStatus(), i.getOverallScore(),
+                i.getDurationMinutes(), i.getMaxQuestions(), i.getStatus(), i.getInterviewMode(), i.getOverallScore(),
                 i.getStartedAt() == null ? null : i.getStartedAt().toString(),
                 i.getCompletedAt() == null ? null : i.getCompletedAt().toString(),
                 i.getCreatedAt() == null ? null : i.getCreatedAt().toString()
@@ -371,7 +382,7 @@ public class InterviewService {
         long aCount = answerRepository.findByInterviewId(i.getId()).size();
         return new InterviewDto.InterviewSummary(
                 i.getId().toString(), i.getJobRole(), i.getExperienceLevel(), i.getDifficulty(),
-                i.getStatus(), i.getOverallScore(),
+                i.getStatus(), i.getInterviewMode(), i.getOverallScore(),
                 i.getCompletedAt() == null ? null : i.getCompletedAt().toString(),
                 (int) qCount, (int) aCount
         );
