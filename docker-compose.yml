@@ -33,6 +33,21 @@ services:
       AI_INTERNAL_KEY: dev-internal-key-change-me
       JWT_SECRET: QUFBQUEgQUFBQUEgQUFBQUEgQUFBQUEgQUFBQUEgQUFBQUE=
       SERVER_PORT: 8080
+      # Voice interview configuration (Gemini Live API - server-side only)
+      VOICE_PROVIDER: ${VOICE_PROVIDER:-gemini-live}
+      VOICE_ALLOW_LOCAL_FALLBACK: ${VOICE_ALLOW_LOCAL_FALLBACK:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_LIVE_MODEL: ${GEMINI_LIVE_MODEL:-gemini-2.5-flash-native-audio-preview-12-2025}
+      GEMINI_LIVE_VOICE: ${GEMINI_LIVE_VOICE:-Aoede}
+      SELF_HOSTED_VOICE_ENABLED: ${SELF_HOSTED_VOICE_ENABLED:-false}
+      LOCAL_STT_ENGINE: ${LOCAL_STT_ENGINE:-faster-whisper}
+      LOCAL_STT_MODEL: ${LOCAL_STT_MODEL:-tiny.en}
+      LOCAL_LLM_URL: ${LOCAL_LLM_URL:-http://host.docker.internal:11434}
+      LOCAL_LLM_MODEL: ${LOCAL_LLM_MODEL:-qwen2.5:1.5b}
+      LOCAL_TTS_ENGINE: ${LOCAL_TTS_ENGINE:-piper}
+      LOCAL_TTS_MODEL_PATH: ${LOCAL_TTS_MODEL_PATH:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8080:8080"
     restart: unless-stopped
