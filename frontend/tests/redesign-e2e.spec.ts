@@ -118,13 +118,13 @@ test.describe("MockMate Redesign Full Integration, Themes & Responsive Verificat
     // 7. History
     await page.goto("/history", { waitUntil: "networkidle" });
     await expect(page.locator("h1")).toContainText("Interview history");
-    await expect(page.locator("text=Backend Engineer").first()).toBeVisible();
+    await expect(page.locator("table").getByText("Backend Engineer").first()).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "09-history-desktop.png"), fullPage: true });
 
     // 8. Dashboard
     await page.goto("/dashboard", { waitUntil: "networkidle" });
     await expect(page.locator("h1")).toContainText("Dashboard");
-    await expect(page.locator("text=Backend Engineer").first()).toBeVisible();
+    await expect(page.locator("table").getByText("Backend Engineer").first()).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "10-dashboard-light.png"), fullPage: true });
 
     // 9. Dark theme toggle & persistence

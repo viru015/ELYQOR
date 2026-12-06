@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
+  BarChart2,
+  BookOpen,
   ChevronLeft,
+  Flag,
   Lightbulb,
   Printer,
   RotateCcw,
@@ -11,11 +14,11 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { AccordionCard } from "@/components/ui/Accordion";
 import { Badge, getScoreRating } from "@/components/ui/Badge";
-import { QuestionSegmentBar, ScoreRing } from "@/components/ui/Progress";
+import { ProgressBar, QuestionSegmentBar, ScoreRing } from "@/components/ui/Progress";
 import { ErrorBanner, PageLoader } from "@/components/ui/States";
 import { EvaluationPanel } from "@/components/evaluation/EvaluationPanel";
 import { apiGetReport, apiGetVoiceTranscript, extractMessage } from "@/hooks/useAuth";
-import type { InterviewReport, QuestionReport, VoiceTranscriptEntry } from "@/types";
+import type { EvaluationCriteria, InterviewReport, QuestionReport, VoiceTranscriptEntry } from "@/types";
 
 export default function Report() {
   const { id } = useParams<{ id: string }>();
@@ -74,7 +77,47 @@ export default function Report() {
 
   const questions = report.questions ?? [];
   const weakAreas = Array.from(new Set(report.weakAreas ?? []));
-  const recommendations = Array.from(new Set(report.recommendations ?? []));
+  const allStrengths = Array.from(new Set(questions.flatMap((q) => q.strengths ?? [])));
+  const allWeaknesses = Array.from(new Set(questions.flatMap((q) => q.weaknesses ?? [])));
+  const studyTopics = Array.from(
+    new Set([
+      ...(report.studyTopics ?? []),
+      ...questions.flatMap((q) => q.missingConcepts ?? []),
+    ]),
+  );
+  const recommendations = Array.from(
+    new Set([
+      ...(report.improvementPlan ?? []),
+      ...(report.recommendations ?? []),
+      ...questions.flatMap((q) => q.improvements ?? []),
+    ]),
+  );
+
+  const dimensionConfig: Array<{ keys: Array<keyof EvaluationCriteria>; label: string }> = [
+    { keys: ["technicalCorrectness", "correctness"], label: "Technical correctness" },
+    { keys: ["practical_understanding", "conceptualUnderstanding"], label: "Conceptual understanding" },
+    { keys: ["communicationClarity", "clarity"], label: "Communication & clarity" },
+    { keys: ["completeness"], label: "Completeness" },
+    { keys: ["relevance"], label: "Relevance" },
+  ];
+  const dimensionAverages = dimensionConfig
+    .map((cfg) => {
+      const vals = questions
+        .map((q) => {
+          for (const k of cfg.keys) {
+            const raw = q.criteria?.[k];
+            if (typeof raw === "number" && Number.isFinite(raw)) {
+              return raw <= 5 ? (raw / 5) * 100 : raw;
+            }
+          }
+          return null;
+        })
+        .filter((v): v is number => v !== null);
+      if (vals.length === 0) return null;
+      const avg = vals.reduce((acc, v) => acc + v, 0) / vals.length;
+      return { label: cfg.label, avgPct: Math.round(avg) };
+    })
+    .filter((v): v is { label: string; avgPct: number } => v !== null);
 
   return (
     <AppShell maxWidth="5xl">
@@ -121,7 +164,14 @@ export default function Report() {
               Print
             </Button>
             <Button size="sm" asChild>
-              <Link to="/configure">
+              <Link
+                to="/configure"
+                state={{
+                  prefillRole: report.jobRole,
+                  prefillLevel: report.experienceLevel,
+                  prefillDifficulty: report.difficulty,
+                }}
+              >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Practice again
               </Link>
@@ -196,18 +246,83 @@ export default function Report() {
               </div>
             </div>
 
-            {(weakAreas.length > 0 || recommendations.length > 0) && (
+            {dimensionAverages.length > 0 && (
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-navy-900/60">
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <BarChart2 className="h-3.5 w-3.5 text-brand-500" aria-hidden="true" />
+                  Dimension-wise scoring
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {dimensionAverages.map((d) => (
+                    <div key={d.label} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-600 dark:text-slate-300">{d.label}</span>
+                        <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {d.avgPct}%
+                        </span>
+                      </div>
+                      <ProgressBar value={d.avgPct} max={100} label={d.label} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(allStrengths.length > 0 || allWeaknesses.length > 0) && (
               <div className="grid gap-4 md:grid-cols-2">
-                {weakAreas.length > 0 && (
+                {allStrengths.length > 0 && (
+                  <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-4 dark:border-emerald-500/25 dark:bg-emerald-500/[0.08]">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+                      <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                      Key strengths
+                    </p>
+                    <ul className="space-y-1.5 text-xs leading-relaxed text-emerald-950/90 dark:text-emerald-100/85">
+                      {allStrengths.slice(0, 5).map((s, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                          <span>{s}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {allWeaknesses.length > 0 && (
+                  <div className="rounded-xl border border-rose-200/70 bg-rose-50/50 p-4 dark:border-rose-500/25 dark:bg-rose-500/[0.07]">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-rose-900 dark:text-rose-300">
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      Recurring weaknesses
+                    </p>
+                    <ul className="space-y-1.5 text-xs leading-relaxed text-rose-950/90 dark:text-rose-100/85">
+                      {allWeaknesses.slice(0, 5).map((w, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" />
+                          <span>{w}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(weakAreas.length > 0 || studyTopics.length > 0 || recommendations.length > 0) && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {(weakAreas.length > 0 || studyTopics.length > 0) && (
                   <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-500/25 dark:bg-amber-500/[0.08]">
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-900 dark:text-amber-300">
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Weak areas
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                      Recommended study topics
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {weakAreas.map((area) => (
-                        <Badge key={area} variant="warning" className="capitalize">
+                        <Badge key={`w-${area}`} variant="warning" className="capitalize">
                           {area.replace(/_/g, " ")}
+                        </Badge>
+                      ))}
+                      {studyTopics.map((topic) => (
+                        <Badge key={`t-${topic}`} variant="primary">
+                          {topic}
                         </Badge>
                       ))}
                     </div>
@@ -218,10 +333,10 @@ export default function Report() {
                   <div className="rounded-xl border border-brand-200/80 bg-brand-50/50 p-4 dark:border-brand-400/20 dark:bg-brand-500/10">
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-200">
                       <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                      Key recommendations
+                      Study recommendations & improvement plan
                     </p>
                     <ul className="space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
-                      {recommendations.map((rec, idx) => (
+                      {recommendations.slice(0, 6).map((rec, idx) => (
                         <li key={idx} className="flex items-start gap-2">
                           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
                           <span>{rec}</span>
@@ -332,7 +447,8 @@ export default function Report() {
                           missingConcepts: q.missingConcepts,
                           improvements: q.improvements,
                           betterExample: q.betterExample,
-                          evaluationStatus: q.score == null ? "FAILED" : "COMPLETED",
+                          evaluationStatus: q.evaluationStatus ?? (q.score == null ? "FAILED" : "COMPLETED"),
+                          criteria: q.criteria,
                         }}
                       />
                     </>

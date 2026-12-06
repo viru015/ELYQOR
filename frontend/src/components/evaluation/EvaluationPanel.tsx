@@ -1,6 +1,7 @@
-import { AlertTriangle, Flag, Lightbulb, Sparkles, BookOpen, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Clock, Flag, Lightbulb, Sparkles, BookOpen, ShieldAlert, BarChart2 } from "lucide-react";
 import { Badge, getScoreRating } from "@/components/ui/Badge";
-import { ScoreRing } from "@/components/ui/Progress";
+import { ProgressBar, ScoreRing } from "@/components/ui/Progress";
+import type { EvaluationCriteria } from "@/types";
 
 export interface EvaluationData {
   score?: number | null;
@@ -11,21 +12,63 @@ export interface EvaluationData {
   improvements?: string[];
   betterExample?: string | null;
   evaluationStatus?: string;
+  criteria?: EvaluationCriteria | null;
 }
+
+const CRITERIA_LABELS: Array<{ keys: Array<keyof EvaluationCriteria>; label: string }> = [
+  { keys: ["technicalCorrectness", "correctness"], label: "Technical correctness" },
+  { keys: ["practical_understanding", "conceptualUnderstanding"], label: "Conceptual understanding" },
+  { keys: ["communicationClarity", "clarity"], label: "Communication & clarity" },
+  { keys: ["completeness"], label: "Completeness" },
+  { keys: ["relevance"], label: "Relevance" },
+];
 
 export function EvaluationPanel({
   data,
   compact = false,
+  provisional = false,
 }: {
   data: EvaluationData;
   compact?: boolean;
+  provisional?: boolean;
 }) {
   const isFailed = data.evaluationStatus === "FAILED";
+  const isPending = data.evaluationStatus === "PENDING";
   const rating = getScoreRating(data.score);
   const strengths = data.strengths ?? [];
   const weaknesses = data.weaknesses ?? [];
   const missingConcepts = data.missingConcepts ?? [];
   const improvements = data.improvements ?? [];
+
+  const dimensionEntries = CRITERIA_LABELS.map((item) => {
+    for (const key of item.keys) {
+      const raw = data.criteria?.[key];
+      if (typeof raw === "number" && Number.isFinite(raw)) {
+        const pct = raw <= 5 ? Math.round((raw / 5) * 100) : Math.round(raw);
+        return { label: item.label, raw, pct: Math.max(0, Math.min(100, pct)) };
+      }
+    }
+    return null;
+  }).filter((v): v is { label: string; raw: number; pct: number } => v !== null);
+
+  if (isPending) {
+    return (
+      <div
+        role="status"
+        className="rounded-xl border border-brand-200/80 bg-brand-50/60 p-4 text-sm text-brand-900 dark:border-brand-400/25 dark:bg-brand-500/10 dark:text-brand-100"
+      >
+        <div className="flex items-start gap-2.5">
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-500 dark:text-brand-300" />
+          <div>
+            <p className="font-semibold">Answer recorded — evaluation pending</p>
+            <p className="mt-1 text-xs text-brand-800/90 dark:text-brand-200/80">
+              Your response is safely stored. Final scoring will appear in your interview report once AI evaluation completes.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isFailed) {
     return (
@@ -55,6 +98,9 @@ export function EvaluationPanel({
               Answer Score
             </span>
             <Badge variant={rating.variant}>{rating.label}</Badge>
+            {provisional && (
+              <Badge variant="neutral">Provisional feedback · Finalized in report</Badge>
+            )}
           </div>
           {data.feedback ? (
             <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">{data.feedback}</p>
@@ -77,6 +123,30 @@ export function EvaluationPanel({
           </div>
         )}
       </div>
+
+      {dimensionEntries.length > 0 && (
+        <div className="rounded-xl border border-slate-200/90 bg-white p-4 dark:border-white/10 dark:bg-navy-900/60">
+          <div className="mb-3 flex items-center gap-2">
+            <BarChart2 className="h-4 w-4 text-brand-500 dark:text-brand-300" aria-hidden="true" />
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              Evaluation dimensions
+            </h4>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {dimensionEntries.map((dim) => (
+              <div key={dim.label} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-600 dark:text-slate-300">{dim.label}</span>
+                  <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+                    {dim.raw <= 5 ? `${dim.raw.toFixed(1)} / 5` : `${dim.pct}%`}
+                  </span>
+                </div>
+                <ProgressBar value={dim.pct} max={100} label={dim.label} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-4 dark:border-emerald-500/25 dark:bg-emerald-500/[0.08]">

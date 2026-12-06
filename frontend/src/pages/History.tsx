@@ -1,22 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { History as HistoryIcon, PlusCircle, Search } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, GitCompare, History as HistoryIcon, PlusCircle, Search } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Input";
 import { Badge, getScoreRating, getStatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/States";
 import { apiListInterviews, extractMessage } from "@/hooks/useAuth";
 import type { InterviewSummary } from "@/types";
 
+const PAGE_SIZE = 10;
+
 export default function History() {
   const [interviews, setInterviews] = useState<InterviewSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [difficultyFilter, setDifficultyFilter] = useState("ALL");
+  const [modeFilter, setModeFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [compareFirstId, setCompareFirstId] = useState("");
+  const [compareSecondId, setCompareSecondId] = useState("");
 
   const loadHistory = useCallback(async () => {
     setLoading(true);
@@ -35,6 +42,26 @@ export default function History() {
     loadHistory();
   }, [loadHistory]);
 
+  const roleOptions = useMemo(() => {
+    const roles = Array.from(new Set(interviews.map((i) => i.jobRole).filter(Boolean)));
+    return [
+      { label: "All roles", value: "ALL" },
+      ...roles.map((r) => ({ label: r, value: r })),
+    ];
+  }, [interviews]);
+
+  const scoredCompleted = useMemo(
+    () => interviews.filter((i) => i.status === "COMPLETED" && i.overallScore != null),
+    [interviews],
+  );
+
+  useEffect(() => {
+    if (scoredCompleted.length >= 2) {
+      setCompareFirstId((prev) => prev || scoredCompleted[0]!.id);
+      setCompareSecondId((prev) => prev || scoredCompleted[1]!.id);
+    }
+  }, [scoredCompleted]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return interviews.filter((item) => {
@@ -42,13 +69,30 @@ export default function History() {
         !q ||
         item.jobRole.toLowerCase().includes(q) ||
         item.experienceLevel.toLowerCase().includes(q);
+      const matchesRole = roleFilter === "ALL" || item.jobRole === roleFilter;
       const matchesStatus = statusFilter === "ALL" || item.status === statusFilter;
       const matchesDifficulty =
         difficultyFilter === "ALL" ||
         item.difficulty.toLowerCase() === difficultyFilter.toLowerCase();
-      return matchesQuery && matchesStatus && matchesDifficulty;
+      const matchesMode =
+        modeFilter === "ALL" || (item.interviewMode || "TEXT").toUpperCase() === modeFilter;
+      return matchesQuery && matchesRole && matchesStatus && matchesDifficulty && matchesMode;
     });
-  }, [interviews, search, statusFilter, difficultyFilter]);
+  }, [interviews, search, roleFilter, statusFilter, difficultyFilter, modeFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, roleFilter, statusFilter, difficultyFilter, modeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pagedItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const compareFirst = scoredCompleted.find((i) => i.id === compareFirstId) ?? scoredCompleted[0] ?? null;
+  const compareSecond = scoredCompleted.find((i) => i.id === compareSecondId) ?? scoredCompleted[1] ?? null;
+  const scoreDelta =
+    compareFirst && compareSecond && compareFirst.overallScore != null && compareSecond.overallScore != null
+      ? Number((compareFirst.overallScore - compareSecond.overallScore).toFixed(1))
+      : null;
 
   return (
     <AppShell>
@@ -89,45 +133,130 @@ export default function History() {
           }
         />
       ) : (
-        <Card padding="none">
-          {/* Genia-inspired table toolbar */}
-          <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="w-full sm:max-w-xs">
-              <Input
-                placeholder="Search role or level..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                icon={<Search className="h-4 w-4" />}
-                aria-label="Search interview history"
-              />
+        <div className="space-y-6">
+          {scoredCompleted.length >= 2 && compareFirst && compareSecond && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <GitCompare className="h-4 w-4 text-brand-500" aria-hidden="true" />
+                      Performance comparison
+                    </CardTitle>
+                    <CardDescription>
+                      Compare any two completed sessions by score, difficulty, and coverage
+                    </CardDescription>
+                  </div>
+                  {scoreDelta !== null && (
+                    <Badge variant={scoreDelta > 0 ? "success" : scoreDelta < 0 ? "warning" : "neutral"}>
+                      {scoreDelta > 0 ? (
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      ) : scoreDelta < 0 ? (
+                        <ArrowDownRight className="h-3 w-3" aria-hidden="true" />
+                      ) : null}
+                      {scoreDelta > 0 ? `+${scoreDelta} pts` : `${scoreDelta} pts`} difference
+                    </Badge>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.02]">
+                  <Select
+                    aria-label="Compare primary session"
+                    value={compareFirst.id}
+                    onChange={(e) => setCompareFirstId(e.target.value)}
+                    options={scoredCompleted.map((s) => ({
+                      label: `${s.jobRole} · ${s.difficulty} (${s.overallScore?.toFixed(1) ?? "—"})`,
+                      value: s.id,
+                    }))}
+                  />
+                  <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                    <span>
+                      {compareFirst.experienceLevel} ·{" "}
+                      {compareFirst.completedAt ? new Date(compareFirst.completedAt).toLocaleDateString() : "Completed"}
+                    </span>
+                    <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+                      {compareFirst.overallScore?.toFixed(1)} / 100
+                    </span>
+                  </div>
+                </div>
+                <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.02]">
+                  <Select
+                    aria-label="Compare baseline session"
+                    value={compareSecond.id}
+                    onChange={(e) => setCompareSecondId(e.target.value)}
+                    options={scoredCompleted.map((s) => ({
+                      label: `${s.jobRole} · ${s.difficulty} (${s.overallScore?.toFixed(1) ?? "—"})`,
+                      value: s.id,
+                    }))}
+                  />
+                  <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                    <span>
+                      {compareSecond.experienceLevel} ·{" "}
+                      {compareSecond.completedAt ? new Date(compareSecond.completedAt).toLocaleDateString() : "Completed"}
+                    </span>
+                    <span className="font-bold tabular-nums text-slate-900 dark:text-white">
+                      {compareSecond.overallScore?.toFixed(1)} / 100
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card padding="none">
+            {/* Genia-inspired table toolbar */}
+            <div className="flex flex-col gap-3 border-b border-slate-200/80 p-4 dark:border-white/10 lg:flex-row lg:items-center lg:justify-between sm:px-6">
+              <div className="w-full lg:max-w-xs">
+                <Input
+                  placeholder="Search role or level..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  icon={<Search className="h-4 w-4" />}
+                  aria-label="Search interview history"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:flex-1 lg:max-w-2xl">
+                <Select
+                  aria-label="Filter by role"
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  options={roleOptions}
+                />
+                <Select
+                  aria-label="Filter by status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  options={[
+                    { label: "All statuses", value: "ALL" },
+                    { label: "Completed", value: "COMPLETED" },
+                    { label: "In Progress", value: "ACTIVE" },
+                    { label: "Ready to Start", value: "CREATED" },
+                  ]}
+                />
+                <Select
+                  aria-label="Filter by difficulty"
+                  value={difficultyFilter}
+                  onChange={(e) => setDifficultyFilter(e.target.value)}
+                  options={[
+                    { label: "All difficulties", value: "ALL" },
+                    { label: "Easy", value: "Easy" },
+                    { label: "Medium", value: "Medium" },
+                    { label: "Hard", value: "Hard" },
+                  ]}
+                />
+                <Select
+                  aria-label="Filter by mode"
+                  value={modeFilter}
+                  onChange={(e) => setModeFilter(e.target.value)}
+                  options={[
+                    { label: "All modes", value: "ALL" },
+                    { label: "Text", value: "TEXT" },
+                    { label: "Voice", value: "VOICE" },
+                  ]}
+                />
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
-              <Select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                options={[
-                  { label: "All statuses", value: "ALL" },
-                  { label: "Completed", value: "COMPLETED" },
-                  { label: "In Progress", value: "ACTIVE" },
-                  { label: "Ready to Start", value: "CREATED" },
-                ]}
-                className="sm:w-40"
-              />
-              <Select
-                aria-label="Filter by difficulty"
-                value={difficultyFilter}
-                onChange={(e) => setDifficultyFilter(e.target.value)}
-                options={[
-                  { label: "All difficulties", value: "ALL" },
-                  { label: "Easy", value: "Easy" },
-                  { label: "Medium", value: "Medium" },
-                  { label: "Hard", value: "Hard" },
-                ]}
-                className="sm:w-36"
-              />
-            </div>
-          </div>
 
           {filtered.length === 0 ? (
             <div className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -151,7 +280,7 @@ export default function History() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
-                    {filtered.map((item) => {
+                    {pagedItems.map((item) => {
                       const statusInfo = getStatusBadge(item.status);
                       const scoreInfo = getScoreRating(item.overallScore);
                       return (
@@ -221,7 +350,7 @@ export default function History() {
 
               {/* Mobile / tablet card layout */}
               <div className="divide-y divide-slate-200/80 dark:divide-white/10 lg:hidden">
-                {filtered.map((item) => {
+                {pagedItems.map((item) => {
                   const statusInfo = getStatusBadge(item.status);
                   return (
                     <div key={item.id} className="space-y-3 p-4">
@@ -273,9 +402,35 @@ export default function History() {
                   );
                 })}
               </div>
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between border-t border-slate-200/80 px-4 py-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300 sm:px-6">
+                  <span>
+                    Page {page} of {totalPages} ({filtered.length} sessions)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </Card>
+      </div>
       )}
     </AppShell>
   );
