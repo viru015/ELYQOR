@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.main import app
 
 client = TestClient(app)
@@ -13,6 +14,32 @@ def test_health():
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
     assert res.json()["mock"] is True
+    assert res.json()["model"] == settings.model
+
+
+def test_health_reports_nvidia_model_when_provider_is_nvidia(monkeypatch):
+    """Health endpoint must report the actual NVIDIA model, not 'mock-model'."""
+    import importlib
+
+    import app.core.config
+
+    monkeypatch.setenv("AI_PROVIDER", "nvidia")
+    monkeypatch.setenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+    importlib.reload(app.core.config)
+
+    from app.core.config import settings
+    from fastapi.testclient import TestClient
+
+    import app.main
+
+    importlib.reload(app.main)
+    client = TestClient(app.main.app)
+
+    res = client.get("/health")
+    assert res.status_code == 200
+    assert res.json()["provider"] == "nvidia"
+    assert res.json()["model"] == "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    assert res.json()["mock"] is False
 
 
 def test_questions_generate():

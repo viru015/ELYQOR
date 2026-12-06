@@ -38,7 +38,7 @@ async def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "provider": settings.provider,
-        "model": settings.model,
+        "model": settings.nvidia_model if settings.provider.lower() == "nvidia" else settings.model,
         "mock": settings.is_mock,
     }
 
