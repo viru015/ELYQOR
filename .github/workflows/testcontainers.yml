@@ -51,7 +51,7 @@ jobs:
           DATASOURCE_PASSWORD: mockmate
           AI_SERVICE_URL: http://localhost:8001
           AI_INTERNAL_KEY: dev-internal-key-change-me
-          JWT_SECRET: test-secret-key-that-is-at-least-256-bits-long-for-testing
+          JWT_SECRET: V57xOX2vCCCWuBVv73BSGGZR116SWpIrzdRN6671KUI=
           JWT_EXPIRATION_SECONDS: 3600
 
       - name: Upload test reports
