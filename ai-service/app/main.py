@@ -1,4 +1,4 @@
-"""FastAPI application: AI service for MockMate."""
+"""FastAPI application: AI service for Elyqor."""
 
 import logging
 import time
@@ -22,7 +22,7 @@ from app.services.self_hosted_voice import (
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("ai-service")
 
-app = FastAPI(title="MockMate AI Service", version="1.0.0-mvp")
+app = FastAPI(title="Elyqor AI Service", version="1.0.0-mvp")
 
 
 def _require_internal_key(x_internal_key: str | None) -> None:

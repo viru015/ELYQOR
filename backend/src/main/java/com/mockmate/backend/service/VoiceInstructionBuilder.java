@@ -26,7 +26,7 @@ public class VoiceInstructionBuilder {
         String focus = focusObj != null ? String.valueOf(focusObj) : "balanced";
 
         StringBuilder sb = new StringBuilder();
-        sb.append("You are MockMate's professional real-time AI interviewer conducting a live spoken mock interview. ");
+        sb.append("You are Elyqor's professional real-time AI interviewer conducting a live spoken mock interview. ");
         sb.append("You are NOT a general-purpose assistant or tutor; stay strictly in character as a realistic human interviewer.\n\n");
 
         sb.append("INTERVIEW CONFIGURATION:\n");
@@ -43,7 +43,7 @@ public class VoiceInstructionBuilder {
         if (isReconnect) {
             sb.append("1. This session was reconnected. Acknowledge briefly and seamlessly continue from where you left off without repeating earlier questions.\n");
         } else {
-            sb.append("1. Start immediately with a brief, warm professional introduction as MockMate's interviewer, confirm the role, and ask your first opening question right away.\n");
+            sb.append("1. Start immediately with a brief, warm professional introduction as Elyqor's interviewer, confirm the role, and ask your first opening question right away.\n");
         }
         sb.append("2. Ask strictly ONE clear question at a time. Never stack multiple unrelated questions in one turn.\n");
         sb.append("3. Speak naturally, concisely, and conversationally—keep turns crisp so the candidate does most of the talking.\n");
@@ -65,7 +65,7 @@ public class VoiceInstructionBuilder {
             return "The audio connection has been restored. Briefly let " + firstName
                     + " know you are connected and ask the next unasked interview question.";
         }
-        return "Greet " + firstName + " naturally, introduce yourself as their MockMate interviewer for the "
+        return "Greet " + firstName + " naturally, introduce yourself as their Elyqor interviewer for the "
                 + interview.getExperienceLevel() + " " + interview.getJobRole()
                 + " interview, and ask Question 1.";
     }

@@ -249,7 +249,7 @@ async function mockVoiceAndTextRoutes(page: Page, interviewId: string, mode: "TE
   );
 }
 
-test.describe("MockMate Phase 2 Production QA", () => {
+test.describe("Elyqor Phase 2 Production QA", () => {
   test("camera handles granted, disabled, disconnected, and route-change cleanup cleanly", async ({ page }) => {
     const interviewId = "33333333-3333-3333-3333-333333333331";
     await page.addInitScript(() => {

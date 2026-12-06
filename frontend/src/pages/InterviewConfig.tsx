@@ -210,7 +210,7 @@ export default function InterviewConfig() {
           Configure your mock interview
         </h1>
         <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-          Tailor role, seniority, difficulty, and pacing. MockMate generates opening questions and adaptive follow-ups from your settings.
+          Tailor role, seniority, difficulty, and pacing. Elyqor generates opening questions and adaptive follow-ups from your settings.
         </p>
       </div>
 
@@ -558,7 +558,7 @@ export default function InterviewConfig() {
                 </div>
               ) : (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  No skills set in your profile yet. MockMate will generate general questions for your selected role.
+                  No skills set in your profile yet. Elyqor will generate general questions for your selected role.
                 </p>
               )}
             </CardContent>

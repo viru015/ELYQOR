@@ -529,7 +529,7 @@ export default function VoiceInterviewRoom() {
               />
 
             <h1 className="mt-6 text-xl font-bold text-white sm:text-2xl">
-              MockMate AI Interviewer
+              Elyqor AI Interviewer
             </h1>
             <p className="mt-1.5 text-sm font-medium text-brand-200" aria-live="polite">
               {completing
@@ -829,7 +829,7 @@ export default function VoiceInterviewRoom() {
       <ConfirmDialog
         open={confirmEndOpen}
         title="End voice interview?"
-        description="MockMate will save your full spoken transcript, evaluate each question and answer, and prepare your final score report."
+        description="Elyqor will save your full spoken transcript, evaluate each question and answer, and prepare your final score report."
         errorMessage={completionError || undefined}
         confirmLabel="Finish & evaluate"
         cancelLabel="Keep talking"

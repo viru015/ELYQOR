@@ -1,0 +1,17 @@
+{
+  "name": "Elyqor",
+  "short_name": "Elyqor",
+  "description": "AI-Powered Mock Interview Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#1e8ee8",
+  "background_color": "#f5f5f3",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -77,7 +77,7 @@ export default function Login() {
           <div className="cofounder-sky-band relative hidden flex-col justify-between p-8 text-white md:col-span-5 md:flex">
             <div className="relative">
               <p className="font-mono text-[11px] uppercase tracking-wider text-white/80">
-                MOCKMATE WORKSPACE
+                ELYQOR WORKSPACE
               </p>
               <h2 className="mt-3 text-2xl font-medium leading-snug text-white">
                 Pick up right where you left off.
@@ -104,7 +104,7 @@ export default function Login() {
               <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">SIGN IN</p>
               <h1 className="mt-1 text-2xl font-medium text-ink-900 dark:text-white">Welcome back</h1>
               <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-                Sign in to your MockMate account to continue practicing.
+                Sign in to your Elyqor account to continue practicing.
               </p>
             </div>
 

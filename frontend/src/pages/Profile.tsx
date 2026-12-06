@@ -165,7 +165,7 @@ export default function Profile() {
             Profile
           </h1>
           <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-            Keep your target role, skills, and defaults up to date so MockMate tailors generated questions to you.
+            Keep your target role, skills, and defaults up to date so Elyqor tailors generated questions to you.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">

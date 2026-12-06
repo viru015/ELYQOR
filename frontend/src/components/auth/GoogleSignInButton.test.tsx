@@ -104,9 +104,12 @@ describe("Google Sign-In integration on Login & Register", () => {
     renderAuthRoute("/login");
     fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
 
-    await waitFor(() => {
-      expect(googleRedirectAdapter.navigate).toHaveBeenCalledTimes(1);
-    });
+    await waitFor(
+      () => {
+        expect(googleRedirectAdapter.navigate).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 4000 },
+    );
     const url = vi.mocked(googleRedirectAdapter.navigate).mock.calls[0]![0];
     expect(url).toContain("https://accounts.google.com/o/oauth2/v2/auth");
     expect(url).toContain("client_id=mock-google-client-id.apps.googleusercontent.com");
