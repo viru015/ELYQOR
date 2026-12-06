@@ -15,7 +15,9 @@ class Settings:
     # NVIDIA Nemotron provider configuration
     nvidia_api_key: str = os.getenv("NVIDIA_API_KEY", "")
     nvidia_base_url: str = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
-    nvidia_model: str = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-4-340b-instruct")
+    nvidia_model: str = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-120b-a12b")
+    nvidia_reasoning_effort: str = os.getenv("NVIDIA_REASONING_EFFORT", "high")
+    nvidia_max_tokens: int = int(os.getenv("NVIDIA_MAX_TOKENS", "4096"))
 
     # Self-hosted local voice stack configuration (zero paid API dependency)
     self_hosted_voice_enabled: bool = os.getenv("SELF_HOSTED_VOICE_ENABLED", "false").lower() == "true"

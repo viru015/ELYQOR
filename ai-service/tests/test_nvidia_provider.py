@@ -23,7 +23,9 @@ def _make_provider():
     provider = NVIDIAProvider.__new__(NVIDIAProvider)
     provider.api_key = "test-nvidia-key-12345"
     provider.base_url = "https://integrate.api.nvidia.com/v1"
-    provider.model = "nvidia/nemotron-4-340b-instruct"
+    provider.model = "nvidia/nemotron-3.5-super-120b-a12b"
+    provider.reasoning_effort = "high"
+    provider.max_tokens = 4096
     provider.client = AsyncMock()
     return provider
 
@@ -95,8 +97,10 @@ def test_nvidia_request_construction():
     assert headers["Content-Type"] == "application/json"
 
     body = call_args[1]["json"]
-    assert body["model"] == "nvidia/nemotron-4-340b-instruct"
+    assert body["model"] == "nvidia/nemotron-3.5-super-120b-a12b"
     assert body["temperature"] == 0.7
+    assert body["max_tokens"] == 4096
+    assert body["reasoning_effort"] == "high"
     assert body["response_format"] == {"type": "json_object"}
     assert len(body["messages"]) == 2
     assert body["messages"][0]["role"] == "system"
@@ -107,11 +111,12 @@ def test_nvidia_request_construction():
     assert result.questions[0].ai_metadata["provider"] == "nvidia"
 
 
-def test_nvidia_rate_limit_429():
-    """429 responses should raise after max retries."""
+def test_nvidia_rate_limit_429_with_retry_after():
+    """429 with Retry-After header should respect it (bounded sleep)."""
     provider = _make_provider()
 
     mock_response = _make_response(429)
+    mock_response.headers = {"Retry-After": "5"}
     provider.client.post = AsyncMock(return_value=mock_response)
 
     with pytest.raises(RuntimeError, match="rate limit"):
@@ -127,6 +132,74 @@ def test_nvidia_rate_limit_429():
         )
 
     assert provider.client.post.call_count == settings.max_retries
+
+
+def test_nvidia_rate_limit_429_without_retry_after():
+    """429 without Retry-After header should still retry up to max_retries."""
+    provider = _make_provider()
+
+    mock_response = _make_response(429)
+    mock_response.headers = {}
+    provider.client.post = AsyncMock(return_value=mock_response)
+
+    with pytest.raises(RuntimeError, match="rate limit"):
+        _run(
+            provider.generate_questions(
+                QuestionGenerationRequest(
+                    job_role="Software Engineer",
+                    experience_level="Mid",
+                    difficulty="Medium",
+                    count=1,
+                )
+            )
+        )
+
+    assert provider.client.post.call_count == settings.max_retries
+
+
+def test_nvidia_reasoning_effort_validation():
+    """reasoning_effort must be one of none/low/high per NVIDIA API reference."""
+    valid_values = ["none", "low", "high"]
+    for effort in valid_values:
+        provider = _make_provider()
+        provider.reasoning_effort = effort
+        mock_response = _make_response(
+            200,
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "questions": [
+                                        {
+                                            "question_text": "Tell me about yourself.",
+                                            "question_type": "opening",
+                                            "expected_focus": ["communication"],
+                                            "ai_metadata": {},
+                                        }
+                                    ]
+                                }
+                            )
+                        }
+                    }
+                ]
+            },
+        )
+        provider.client.post = AsyncMock(return_value=mock_response)
+        result = _run(
+            provider.generate_questions(
+                QuestionGenerationRequest(
+                    job_role="Software Engineer",
+                    experience_level="Mid",
+                    difficulty="Medium",
+                    count=1,
+                )
+            )
+        )
+        body = provider.client.post.call_args[1]["json"]
+        assert body["reasoning_effort"] == effort
+        assert isinstance(result, QuestionGenerationResult)
 
 
 def test_nvidia_quota_exhausted_402():
