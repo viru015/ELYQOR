@@ -39,6 +39,23 @@ public class AiClient {
                 .build();
     }
 
+    /**
+     * Checks whether the AI service is reachable and responding.
+     * Used by the actuator health indicator.
+     */
+    public boolean isHealthy() {
+        try {
+            var response = restClient.get()
+                    .uri("/health")
+                    .retrieve()
+                    .toEntity(String.class);
+            return response.getStatusCode().isError() == false;
+        } catch (Exception e) {
+            log.warn("AI service health check failed: {}", e.getMessage());
+            return false;
+        }
+    }
+
     public Map<String, Object> generateQuestions(String jobRole, String experienceLevel, String difficulty,
                                                  Integer count, java.util.List<String> skills,
                                                  Map<String, Object> context) {

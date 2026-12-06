@@ -40,6 +40,7 @@ Common status codes:
 - `404` — `RESOURCE_NOT_FOUND`
 - `409` — `EMAIL_EXISTS` (duplicate registration)
 - `422` — field-level validation failures
+- `429` — `RATE_LIMIT_EXCEEDED` (rate limit exceeded, see Retry-After header)
 - `503` — `AI_SERVICE_ERROR` (AI service unavailable)
 - `500` — `INTERNAL_SERVER_ERROR` (unexpected)
 
@@ -602,6 +603,46 @@ A real OpenAI-compatible provider is available via environment variables (`AI_PR
 6. **Idempotency:** Start and end are idempotent. Answer submission is one-per-question.
 7. **AI failures:** Handle `evaluationStatus: "FAILED"` gracefully — display the answer but indicate evaluation is unavailable.
 8. **No hardcoded IDs:** All IDs come from backend responses.
+
+---
+
+## Security
+
+### Rate Limiting
+
+Rate limiting is enforced on authentication and AI endpoints to prevent abuse:
+
+| Endpoint Group | Max Requests | Window | HTTP 429 Response |
+|---|---|---|---|
+| `POST /api/auth/register` | 5 | 60 seconds | `RATE_LIMIT_EXCEEDED` + `Retry-After` header |
+| `POST /api/auth/login` | 10 | 60 seconds | `RATE_LIMIT_EXCEEDED` + `Retry-After` header |
+| `POST /api/auth/*` (other) | 20 | 60 seconds | `RATE_LIMIT_EXCEEDED` + `Retry-After` header |
+| `POST /api/interviews/*/start` | 30 | 60 seconds | `RATE_LIMIT_EXCEEDED` + `Retry-After` header |
+| `POST /api/interviews/*/answers` | 30 | 60 seconds | `RATE_LIMIT_EXCEEDED` + `Retry-After` header |
+
+Rate limits are configured via environment variables:
+- `RATE_LIMIT_REGISTER_MAX`, `RATE_LIMIT_REGISTER_WINDOW`
+- `RATE_LIMIT_LOGIN_MAX`, `RATE_LIMIT_LOGIN_WINDOW`
+- `RATE_LIMIT_AUTH_MAX`, `RATE_LIMIT_AUTH_WINDOW`
+- `RATE_LIMIT_AI_MAX`, `RATE_LIMIT_AI_WINDOW`
+
+Rate limiting is in-memory (single-JVM). It does not require external infrastructure. For multi-instance deployments, a distributed store (e.g. Redis) would be needed.
+
+### JWT Authentication
+
+- JWT uses HMAC-SHA256 with a configurable secret (`JWT_SECRET` environment variable)
+- Token expiration: 24 hours by default (`JWT_EXPIRATION_SECONDS`)
+- The default JWT secret is weak and must be overridden in production via `JWT_SECRET`
+- In production (`APP_ENV=production`), the application will refuse to start with the default weak secret
+- JWT secrets are never logged or exposed through API responses
+
+### CORS
+
+Allowed origins: `http://localhost:5173` (development), `http://localhost` (production via nginx)
+
+### Password Hashing
+
+- BCrypt with cost factor 12
 
 ---
 
