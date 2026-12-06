@@ -144,6 +144,9 @@ export function useRealtimeVoice({
   const serverErrorReceivedRef = useRef(false);
   const nextPlayTimeRef = useRef<number>(0);
   const activeSourcesRef = useRef<AudioBufferSourceNode[]>([]);
+  const pendingTurnCompleteRef = useRef(false);
+  const onServerErrorRef = useRef(onServerError);
+  onServerErrorRef.current = onServerError;
 
   const sessionIdRef = useRef<string | null>(null);
   const seqRef = useRef<number>(
@@ -194,6 +197,7 @@ export function useRealtimeVoice({
   const cleanupMediaAndSocket = useCallback(() => {
     clearConnectTimeout();
     sessionReadyRef.current = false;
+    pendingTurnCompleteRef.current = false;
 
     if (rafRef.current != null) {
       cancelAnimationFrame(rafRef.current);
@@ -371,9 +375,15 @@ export function useRealtimeVoice({
       const now = ctx.currentTime;
       const startAt = Math.max(now + 0.02, nextPlayTimeRef.current);
       nextPlayTimeRef.current = startAt + buffer.duration;
+      pendingTurnCompleteRef.current = false;
       activeSourcesRef.current.push(src);
       src.onended = () => {
-        activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== src);
+        const remaining = activeSourcesRef.current.filter((s) => s !== src);
+        activeSourcesRef.current = remaining;
+        if (remaining.length === 0 && pendingTurnCompleteRef.current && sessionReadyRef.current) {
+          pendingTurnCompleteRef.current = false;
+          setTurnState(isMutedRef.current ? "muted" : "listening");
+        }
       };
       src.start(startAt);
     },
@@ -382,22 +392,42 @@ export function useRealtimeVoice({
 
   const startLevelSampling = useCallback(() => {
     if (rafRef.current != null) return;
-    const computeRms = (analyser: AnalyserNode | null): number => {
+    let micBuf: Uint8Array | null = null;
+    let aiBuf: Uint8Array | null = null;
+    let lastSampleAt = 0;
+
+    const quantize = (rms: number) => {
+      if (rms < 0.02) return 0;
+      return Math.round(rms * 50) / 50;
+    };
+
+    const computeRms = (analyser: AnalyserNode | null, isMic: boolean): number => {
       if (!analyser) return 0;
-      const data = new Uint8Array(analyser.frequencyBinCount);
+      const needed = analyser.frequencyBinCount;
+      let data = isMic ? micBuf : aiBuf;
+      if (!data || data.length !== needed) {
+        data = new Uint8Array(needed);
+        if (isMic) micBuf = data;
+        else aiBuf = data;
+      }
       analyser.getByteTimeDomainData(data);
       let sum = 0;
       for (let i = 0; i < data.length; i++) {
         const v = (data[i]! - 128) / 128;
         sum += v * v;
       }
-      return Math.min(1, Math.sqrt(sum / data.length) * 3.2);
+      return quantize(Math.min(1, Math.sqrt(sum / data.length) * 3.2));
     };
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (unmountedRef.current) return;
-      setMicAudioLevel(isMutedRef.current ? 0 : computeRms(micAnalyserRef.current));
-      setAiAudioLevel(computeRms(aiAnalyserRef.current));
+      if (now - lastSampleAt >= 33) {
+        lastSampleAt = now;
+        const nextMic = isMutedRef.current ? 0 : computeRms(micAnalyserRef.current, true);
+        const nextAi = computeRms(aiAnalyserRef.current, false);
+        setMicAudioLevel((prev) => (prev === nextMic ? prev : nextMic));
+        setAiAudioLevel((prev) => (prev === nextAi ? prev : nextAi));
+      }
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
@@ -508,6 +538,7 @@ export function useRealtimeVoice({
         }
 
         case "ai_audio":
+          pendingTurnCompleteRef.current = false;
           setTurnState("ai_speaking");
           if (ev.data) {
             enqueueAiAudio(ev.data, ev.sampleRate ?? 24000);
@@ -515,6 +546,7 @@ export function useRealtimeVoice({
           break;
 
         case "interrupted":
+          pendingTurnCompleteRef.current = false;
           stopScheduledAudio();
           setTurnState(isMutedRef.current ? "muted" : "listening");
           break;
@@ -565,11 +597,17 @@ export function useRealtimeVoice({
         }
 
         case "turn_complete":
-          setTurnState(isMutedRef.current ? "muted" : "listening");
+          if (activeSourcesRef.current.length > 0) {
+            pendingTurnCompleteRef.current = true;
+          } else {
+            pendingTurnCompleteRef.current = false;
+            setTurnState(isMutedRef.current ? "muted" : "listening");
+          }
           break;
 
         case "error": {
           clearConnectTimeout();
+          pendingTurnCompleteRef.current = false;
           serverErrorReceivedRef.current = true;
           const msg = ev.message || "Voice session error.";
           setError(msg);
@@ -578,7 +616,7 @@ export function useRealtimeVoice({
           }
           setConnectionState("error");
           setTurnState("idle");
-          onServerError?.(msg, ev.quotaExceeded);
+          onServerErrorRef.current?.(msg, ev.quotaExceeded);
           if (!sessionReadyRef.current) {
             cleanupMediaAndSocket();
           }
@@ -587,6 +625,7 @@ export function useRealtimeVoice({
 
         case "provider_closed":
           clearConnectTimeout();
+          pendingTurnCompleteRef.current = false;
           sessionReadyRef.current = false;
           setConnectionState((prev) => (prev === "error" ? prev : "disconnected"));
           setTurnState("idle");
@@ -600,7 +639,6 @@ export function useRealtimeVoice({
       clearConnectTimeout,
       cleanupMediaAndSocket,
       enqueueAiAudio,
-      onServerError,
       startMicrophoneCapture,
       stopScheduledAudio,
     ],

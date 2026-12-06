@@ -1,6 +1,5 @@
 ﻿import { test, expect } from "@playwright/test";
-
-test.use({ baseURL: "http://localhost" });
+import crypto from "crypto";
 
 test.describe("MockMate E2E", () => {
   const password = "password123";
@@ -39,7 +38,7 @@ test.describe("MockMate E2E", () => {
 
   test("full interview flow: register, configure, interview, answer, completion, report and dashboard", async ({ page }) => {
     test.setTimeout(150000);
-    const email = `e2e${Date.now()}@test.com`;
+    const email = `e2e-${crypto.randomUUID().slice(0, 8)}@test.com`;
     await page.goto("/register", { waitUntil: "networkidle" });
     await page.fill('input[id="fullName"]', fullName);
     await page.fill('input[id="email"]', email);
@@ -159,7 +158,7 @@ test.describe("MockMate E2E", () => {
   });
 
   test("login with existing user via API pre-registration", async ({ page }) => {
-    const loginEmail = `e2elogin${Date.now()}@test.com`;
+    const loginEmail = `e2elogin-${crypto.randomUUID().slice(0, 8)}@test.com`;
 
     const response = await page.request.post("/api/auth/register", {
       data: { email: loginEmail, password, fullName },

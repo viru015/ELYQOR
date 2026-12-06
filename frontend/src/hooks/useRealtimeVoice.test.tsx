@@ -280,4 +280,73 @@ describe("useRealtimeVoice startup lifecycle & WebSocket bridge", () => {
     expect((returnedEntries[0] as { final?: boolean }).final).toBe(true);
     expect(result.current.connectionState).toBe("disconnected");
   });
+
+  it("keeps turnState in ai_speaking until queued audio playback ends even when turn_complete arrives early", async () => {
+    const fakeTrack = { enabled: true, stop: vi.fn() } as unknown as MediaStreamTrack;
+    const fakeStream = { getAudioTracks: () => [fakeTrack], getTracks: () => [fakeTrack] } as unknown as MediaStream;
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockResolvedValue(fakeStream) },
+    });
+
+    const sources: Array<{ onended: (() => void) | null; stop: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn>; buffer: unknown }> = [];
+    class FakeAudioContext {
+      state = "running";
+      sampleRate = 48000;
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn().mockResolvedValue(undefined);
+      close = vi.fn().mockResolvedValue(undefined);
+      createAnalyser = vi.fn(() => ({
+        fftSize: 256,
+        frequencyBinCount: 128,
+        connect: vi.fn(),
+        getByteTimeDomainData: vi.fn((arr: Uint8Array) => arr.fill(128)),
+      }));
+      createMediaStreamSource = vi.fn(() => ({ connect: vi.fn(), disconnect: vi.fn() }));
+      createScriptProcessor = vi.fn(() => ({ connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null }));
+      createGain = vi.fn(() => ({ gain: { value: 1 }, connect: vi.fn() }));
+      createBuffer = vi.fn((_ch: number, len: number) => ({
+        duration: len / 24000,
+        getChannelData: () => new Float32Array(len),
+      }));
+      createBufferSource = vi.fn(() => {
+        const src = { onended: null as (() => void) | null, stop: vi.fn(), start: vi.fn(), connect: vi.fn(), buffer: null };
+        sources.push(src);
+        return src;
+      });
+    }
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+
+    const { result } = renderHook(() => useRealtimeVoice({ interviewId: "iv-1", authToken: "jwt" }));
+    await act(async () => {
+      await result.current.connect(SAMPLE_SESSION);
+    });
+    await act(async () => {
+      sockets[0]!.onmessage?.({ data: JSON.stringify({ type: "ready", provider: "gemini-live" }) } as MessageEvent);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Two 16-bit PCM samples ("AAAA") trigger queued Web Audio playback
+    act(() => {
+      sockets[0]!.onmessage?.({
+        data: JSON.stringify({ type: "ai_audio", sampleRate: 24000, data: "AAAAAA==" }),
+      } as MessageEvent);
+    });
+    expect(result.current.turnState).toBe("ai_speaking");
+    expect(sources).toHaveLength(1);
+
+    // Server signals turn_complete before audio buffer finishes playing
+    act(() => {
+      sockets[0]!.onmessage?.({ data: JSON.stringify({ type: "turn_complete" }) } as MessageEvent);
+    });
+    expect(result.current.turnState).toBe("ai_speaking");
+
+    // When Web Audio source ends, turnState immediately settles to listening
+    act(() => {
+      sources[0]!.onended?.();
+    });
+    expect(result.current.turnState).toBe("listening");
+  });
 });

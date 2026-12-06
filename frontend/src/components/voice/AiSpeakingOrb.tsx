@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { cn } from "@/components/ui/Button";
 import type { VoiceConnectionState, VoiceTurnState } from "@/hooks/useRealtimeVoice";
 
@@ -21,7 +22,7 @@ export function resolveOrbState(
   return "idle";
 }
 
-export function AiSpeakingOrb({
+export const AiSpeakingOrb = memo(function AiSpeakingOrb({
   turnState,
   connectionState,
   aiAudioLevel,
@@ -171,4 +172,4 @@ export function AiSpeakingOrb({
       </div>
     </div>
   );
-}
+});

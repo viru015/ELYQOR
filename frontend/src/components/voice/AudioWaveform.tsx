@@ -1,8 +1,9 @@
+import { memo } from "react";
 import { cn } from "@/components/ui/Button";
 
 const BAR_WEIGHTS = [0.35, 0.55, 0.78, 0.95, 1.0, 0.88, 0.98, 0.75, 0.58, 0.4, 0.65, 0.85, 0.6, 0.42];
 
-export function AudioWaveform({
+export const AudioWaveform = memo(function AudioWaveform({
   level,
   active,
   variant = "ai",
@@ -44,4 +45,4 @@ export function AudioWaveform({
       })}
     </div>
   );
-}
+});

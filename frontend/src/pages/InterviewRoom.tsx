@@ -174,7 +174,7 @@ export default function InterviewRoom() {
       setError(extractMessage(err));
       setEnding(false);
     }
-  }, [ending, id, navigate]);
+  }, [camera, ending, id, navigate]);
 
   // Countdown timer: runs once per second while in question view
   useEffect(() => {
