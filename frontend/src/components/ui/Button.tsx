@@ -10,28 +10,30 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-navy-950 disabled:pointer-events-none disabled:opacity-50 select-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-navy-950 disabled:pointer-events-none disabled:opacity-50 select-none active:translate-y-0",
   {
     variants: {
       variant: {
         default:
-          "bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700 shadow-sm",
+          "bg-ink-900 text-white hover:bg-ink-800 hover:-translate-y-px shadow-card dark:bg-white dark:text-ink-950 dark:hover:bg-paper-100",
+        accent:
+          "bg-brand-500 text-white hover:bg-brand-600 hover:-translate-y-px shadow-card",
         secondary:
-          "bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-500/20 dark:text-brand-200 dark:hover:bg-brand-500/30",
+          "border border-black/10 bg-paper-200/80 text-ink-900 hover:bg-paper-200 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15",
         outline:
-          "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:border-slate-300 dark:border-brand-200/15 dark:bg-navy-900 dark:text-slate-100 dark:hover:bg-navy-800",
+          "border border-black/12 bg-white text-ink-900 shadow-card hover:-translate-y-px hover:border-black/25 hover:bg-paper-50 dark:border-white/15 dark:bg-navy-900 dark:text-paper-100 dark:hover:bg-navy-800",
         dangerOutline:
           "border border-red-200 bg-white text-red-600 hover:bg-red-50 hover:border-red-300 dark:border-red-500/30 dark:bg-navy-900 dark:text-red-400 dark:hover:bg-red-950/40",
         destructive:
-          "bg-red-600 text-white hover:bg-red-700 shadow-sm",
+          "bg-red-600 text-white hover:bg-red-700 shadow-card",
         ghost:
-          "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white",
-        link: "text-brand-500 underline-offset-4 hover:underline dark:text-brand-300 p-0 h-auto",
+          "text-ink-500 hover:bg-black/[0.04] hover:text-ink-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white",
+        link: "text-brand-600 underline-offset-4 hover:underline dark:text-brand-300 p-0 h-auto",
       },
       size: {
         sm: "h-8 px-3 text-xs rounded-lg",
         md: "h-10 px-4 text-sm",
-        lg: "h-11 px-6 text-sm font-semibold",
+        lg: "h-[42px] px-5 text-sm font-medium",
         icon: "h-9 w-9 p-0",
       },
     },

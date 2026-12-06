@@ -139,10 +139,13 @@ export default function Report() {
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+              EVALUATION REPORT
+            </p>
+            <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
               Interview report
             </h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-500 dark:text-slate-400">
               <span>
                 {report.jobRole} · {report.experienceLevel} · {report.difficulty}
                 {report.completedAt

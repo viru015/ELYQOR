@@ -310,4 +310,14 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
     expect(screen.queryByText("Voice provider notice")).not.toBeInTheDocument();
     expect(screen.queryByText("Free-tier quota reached")).not.toBeInTheDocument();
   });
+
+  it("synchronizes AI speaking orb state and renders local camera preview", async () => {
+    renderRoom();
+
+    const orb = await screen.findByRole("img", { name: /AI Interviewer orb state: Speaking/i });
+    expect(orb).toHaveAttribute("data-orb-state", "speaking");
+    expect(orb).toHaveAttribute("data-audio-level", "0.60");
+    expect(screen.getByLabelText("Local camera preview")).toBeInTheDocument();
+    expect(screen.getByText("Local only")).toBeInTheDocument();
+  });
 });

@@ -71,40 +71,42 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
-      <Navbar variant="landing" />
+    <div className="bg-grid-paper min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
+      <Navbar variant="app" />
       <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
-        <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-elevated dark:border-brand-200/15 dark:bg-[#13182E] md:grid-cols-12">
-          <div className="relative hidden flex-col justify-between bg-navy-900 p-8 text-white md:col-span-5 md:flex">
-            <div className="hero-radial-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-black/10 bg-white shadow-elevated dark:border-white/15 dark:bg-navy-900 md:grid-cols-12">
+          <div className="cofounder-sky-band relative hidden flex-col justify-between p-8 text-white md:col-span-5 md:flex">
             <div className="relative">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">
-                Get Started
+              <p className="font-mono text-[11px] uppercase tracking-wider text-white/80">
+                GET STARTED
               </p>
-              <h2 className="mt-3 text-2xl font-bold leading-snug text-white">
+              <h2 className="mt-3 text-2xl font-medium leading-snug text-white">
                 Prepare smarter. Interview with confidence.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                Create your account to configure custom mock interviews and receive structured AI feedback.
+              <p className="mt-3 text-sm leading-relaxed text-white/85">
+                Create your workspace to run AI-guided text or real-time voice interviews and track your readiness.
               </p>
             </div>
-            <ul className="relative space-y-2.5 text-xs text-slate-300">
+            <ul className="relative space-y-2.5 text-xs text-white/90">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Role & seniority customization
+                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Role & seniority customization
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Adaptive follow-up prompts
+                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Adaptive follow-up prompts
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Detailed post-interview reports
+                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Detailed post-interview reports
               </li>
             </ul>
           </div>
 
           <Card padding="lg" className="border-0 rounded-none shadow-none md:col-span-7">
             <div className="mb-6">
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Create account</h1>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+                NEW WORKSPACE
+              </p>
+              <h1 className="mt-1 text-2xl font-medium text-ink-900 dark:text-white">Create account</h1>
+              <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
                 Start practicing AI-guided interviews in less than a minute.
               </p>
             </div>
@@ -178,11 +180,11 @@ export default function Register() {
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-6 text-center text-sm text-ink-500 dark:text-slate-400">
               Already have an account?{" "}
               <Link
                 to="/login"
-                className="font-semibold text-brand-500 hover:text-brand-600 hover:underline dark:text-brand-300"
+                className="font-semibold text-brand-600 hover:underline dark:text-brand-300"
               >
                 Sign in
               </Link>
