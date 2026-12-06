@@ -1,141 +1,310 @@
-import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  AlertTriangle,
+  ChevronLeft,
+  Lightbulb,
+  Printer,
+  RotateCcw,
+} from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { AccordionCard } from "@/components/ui/Accordion";
+import { Badge, getScoreRating } from "@/components/ui/Badge";
+import { QuestionSegmentBar, ScoreRing } from "@/components/ui/Progress";
+import { ErrorBanner, PageLoader } from "@/components/ui/States";
+import { EvaluationPanel } from "@/components/evaluation/EvaluationPanel";
 import { apiGetReport, extractMessage } from "@/hooks/useAuth";
-import type { QuestionReport } from "@/types";
+import type { InterviewReport, QuestionReport } from "@/types";
 
 export default function Report() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [report, setReport] = useState<any>(null);
+  const [report, setReport] = useState<InterviewReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const loadReport = useCallback(async () => {
     if (!id) return;
-    apiGetReport(id)
-      .then((r: any) => setReport(r))
-      .catch((err) => setError(extractMessage(err)))
-      .finally(() => setLoading(false));
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiGetReport(id);
+      setReport(data);
+    } catch (err) {
+      setError(extractMessage(err));
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center p-4">Loading report…</div>;
-  if (error) return <div className="min-h-screen flex items-center justify-center p-4">{error}</div>;
-  if (!report) return null;
+  useEffect(() => {
+    loadReport();
+  }, [loadReport]);
 
-  const score = report.overallScore == null ? "—" : report.overallScore.toFixed(1);
-  const answered = report.answeredQuestions;
-  const total = report.totalQuestions;
+  if (loading) {
+    return (
+      <AppShell maxWidth="5xl">
+        <PageLoader message="Loading interview report..." />
+      </AppShell>
+    );
+  }
+
+  if (error || !report) {
+    return (
+      <AppShell maxWidth="5xl">
+        <ErrorBanner
+          title="Could not load report"
+          message={error || "Report not available."}
+          onRetry={loadReport}
+          className="mb-4"
+        />
+        <Button variant="outline" onClick={() => navigate("/dashboard")}>
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          Back to dashboard
+        </Button>
+      </AppShell>
+    );
+  }
+
+  const questions = report.questions ?? [];
+  const weakAreas = Array.from(new Set(report.weakAreas ?? []));
+  const recommendations = Array.from(new Set(report.recommendations ?? []));
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-6 flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
-            <ChevronLeft className="mr-2 h-4 w-4" /> Back to dashboard
-          </Button>
-        </div>
+    <AppShell maxWidth="5xl">
+      {/* Breadcrumb & Header (Genia Interview Session Details layout) */}
+      <div className="mb-6 space-y-3">
+        <nav aria-label="Breadcrumb" className="no-print flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <Link to="/dashboard" className="hover:text-slate-900 dark:hover:text-white">
+            Dashboard
+          </Link>
+          <span>/</span>
+          <Link to="/history" className="hover:text-slate-900 dark:hover:text-white">
+            History
+          </Link>
+          <span>/</span>
+          <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+            {report.jobRole}
+          </span>
+        </nav>
 
-        <Card className="mb-6">
-          <div className="p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-                  Interview report
-                </h2>
-                <p className="text-slate-600 dark:text-slate-400">
-                  {report.jobRole} · {report.experienceLevel} · {report.difficulty}
-                </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+              Interview report
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {report.jobRole} · {report.experienceLevel} · {report.difficulty}
+              {report.completedAt
+                ? ` · Completed ${new Date(report.completedAt).toLocaleDateString()}`
+                : ""}
+            </p>
+          </div>
+          <div className="no-print flex flex-wrap items-center gap-2.5">
+            <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              Back to dashboard
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Print
+            </Button>
+            <Button size="sm" asChild>
+              <Link to="/configure">
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Practice again
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        {/* Session Metadata Accordion */}
+        <AccordionCard
+          title="General Information"
+          subtitle="Session parameters and timeline"
+          defaultOpen={false}
+        >
+          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Job role</dt>
+              <dd className="mt-1 font-semibold text-slate-900 dark:text-white">{report.jobRole}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Experience / Difficulty</dt>
+              <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
+                {report.experienceLevel} · {report.difficulty}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">Created at</dt>
+              <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
+                {new Date(report.createdAt).toLocaleString()}
+              </dd>
+            </div>
+          </dl>
+        </AccordionCard>
+
+        {/* Interview Summary Accordion */}
+        <AccordionCard
+          title="Interview Summary"
+          subtitle={`${report.answeredQuestions} of ${report.totalQuestions} questions evaluated`}
+          defaultOpen
+        >
+          <div className="space-y-6">
+            <div className="grid items-center gap-6 md:grid-cols-12">
+              <div className="flex justify-center rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 dark:border-white/10 dark:bg-white/[0.02] md:col-span-4">
+                <ScoreRing score={report.overallScore} size={132} strokeWidth={10} />
               </div>
-              <div className="flex items-center justify-end gap-4">
-                <div className="text-right">
-                  <p className="text-xs text-slate-500">Overall score</p>
-                  <p className="text-4xl font-bold text-brand-600 dark:text-brand-400">{score} / 100</p>
+
+              <div className="space-y-5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 dark:border-white/10 dark:bg-white/[0.02] md:col-span-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Completion coverage
+                    </p>
+                    <p className="mt-1 tabular-nums text-xl font-bold text-slate-900 dark:text-white">
+                      {report.answeredQuestions}{" "}
+                      <span className="text-sm font-normal text-slate-500">
+                        / {report.totalQuestions} answered
+                      </span>
+                    </p>
+                  </div>
+                  <Badge variant={getScoreRating(report.overallScore).variant}>
+                    {report.overallScore != null ? `${report.overallScore.toFixed(1)} / 100` : "No score"}
+                  </Badge>
                 </div>
-                <div className="text-right">
-                  <p className="text-xs text-slate-500">Questions answered</p>
-                  <p className="text-xl font-semibold text-slate-900 dark:text-white">
-                    {answered} / {total}
-                  </p>
-                </div>
+
+                <QuestionSegmentBar
+                  scores={questions.map((q, idx) => ({
+                    label: `Q${idx + 1}`,
+                    score: q.score,
+                  }))}
+                />
               </div>
             </div>
 
-            {(report.weakAreas || []).length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-6">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2 block">Weak areas</span>
-                {(report.weakAreas as string[]).map((a, i) => (
-                  <span key={i} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                    {a}
-                  </span>
-                ))}
+            {(weakAreas.length > 0 || recommendations.length > 0) && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {weakAreas.length > 0 && (
+                  <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-500/25 dark:bg-amber-500/[0.08]">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      Weak areas
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {weakAreas.map((area) => (
+                        <Badge key={area} variant="warning" className="capitalize">
+                          {area.replace(/_/g, " ")}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {recommendations.length > 0 && (
+                  <div className="rounded-xl border border-brand-200/80 bg-brand-50/50 p-4 dark:border-brand-400/20 dark:bg-brand-500/10">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-200">
+                      <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                      Key recommendations
+                    </p>
+                    <ul className="space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                      {recommendations.map((rec, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
+                          <span>{rec}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
           </div>
-        </Card>
+        </AccordionCard>
 
-        <Card>
-          <div className="p-6">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">
-              Question-by-question breakdown
-            </h3>
-            <div className="space-y-4">
-              {(report.questions || []).map((q: QuestionReport, i: number) => (
-                <Card key={q.questionId} className="p-4 border-slate-200 dark:border-slate-700">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-slate-500">
-                      Q{i + 1} · {q.questionType}
-                    </span>
+        {/* Question-by-question breakdown */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Question-by-question feedback
+            </h2>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {questions.length} question{questions.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {questions.map((q: QuestionReport, idx: number) => {
+            const rating = getScoreRating(q.score);
+            return (
+              <AccordionCard
+                key={q.questionId}
+                title={`Question ${idx + 1}: ${q.questionType.replace(/_/g, " ")}`}
+                subtitle={q.questionText}
+                defaultOpen
+                rightSlot={
+                  <div className="flex items-center gap-2">
+                    {q.followUp && <Badge variant="primary">Follow-up</Badge>}
                     {q.score != null ? (
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">
+                      <Badge variant={rating.variant} className="tabular-nums">
                         {q.score.toFixed(1)} / 100
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="text-xs text-slate-400">Not answered</span>
+                      <Badge variant="neutral">
+                        {q.answerText ? "Not evaluated" : "Not answered"}
+                      </Badge>
                     )}
                   </div>
-                  <p className="text-sm text-slate-900 dark:text-white mb-2">{q.questionText}</p>
-                  {(q.answerText || q.score != null) && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 mb-3 dark:border-slate-700 dark:bg-slate-900/40">
-                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Your answer</p>
-                      <p className="text-sm text-slate-700 dark:text-slate-300">{q.answerText}</p>
-                    </div>
-                  )}
-                  {(q.feedback || q.strengths?.length || q.improvements?.length) && (
-                    <div className="space-y-2">
-                      {q.feedback && (
-                        <p className="text-sm text-slate-600 dark:text-slate-300">{q.feedback}</p>
-                      )}
-                      <div className="flex gap-4 text-xs">
-                        <div>
-                          <p className="font-semibold text-green-700 dark:text-green-400 mb-1">Strengths</p>
-                          <ul className="list-disc list-inside text-slate-600 dark:text-slate-400 space-y-0.5">
-                            {(q.strengths || []).map((s, j) => <li key={j}>{s}</li>)}
-                          </ul>
-                        </div>
-                        <div>
-                          <p className="font-semibold text-amber-700 dark:text-amber-400 mb-1">Improvements</p>
-                          <ul className="list-disc list-inside text-slate-600 dark:text-slate-400 space-y-0.5">
-                            {(q.improvements || []).map((s, j) => <li key={j}>{s}</li>)}
-                          </ul>
-                        </div>
+                }
+              >
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Question
+                    </p>
+                    <p className="mt-1 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
+                      {q.questionText}
+                    </p>
+                  </div>
+
+                  {q.answerText ? (
+                    <>
+                      <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-navy-900/60">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          Your answer
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                          {q.answerText}
+                        </p>
                       </div>
-                      {q.betterExample && (
-                        <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Better example</p>
-                          <p className="text-sm text-slate-600 dark:text-slate-300">{q.betterExample}</p>
-                        </div>
-                      )}
-                    </div>
+
+                      <EvaluationPanel
+                        compact
+                        data={{
+                          score: q.score,
+                          feedback: q.feedback,
+                          strengths: q.strengths,
+                          weaknesses: q.weaknesses,
+                          missingConcepts: q.missingConcepts,
+                          improvements: q.improvements,
+                          betterExample: q.betterExample,
+                          evaluationStatus: q.score == null ? "FAILED" : "COMPLETED",
+                        }}
+                      />
+                    </>
+                  ) : (
+                    <p className="text-xs italic text-slate-500 dark:text-slate-400">
+                      This question was not answered before the interview ended.
+                    </p>
                   )}
-                </Card>
-              ))}
-            </div>
-          </div>
-        </Card>
+                </div>
+              </AccordionCard>
+            );
+          })}
+        </section>
       </div>
-    </div>
+    </AppShell>
   );
 }

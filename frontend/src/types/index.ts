@@ -5,17 +5,35 @@ export type User = {
   role: string;
 };
 
+export type AuthResponse = {
+  id: string;
+  token: string;
+  type: string;
+  email: string;
+  fullName: string;
+};
+
 export type Profile = {
   id?: string;
   userId?: string;
   email?: string;
   fullName?: string;
-  targetRole?: string;
-  experienceLevel?: string;
-  difficulty?: string;
+  targetRole?: string | null;
+  experienceLevel?: string | null;
+  difficulty?: string | null;
   skills: string[];
   preferences: Record<string, unknown>;
 };
+
+export type ProfileUpdateRequest = {
+  targetRole?: string | null;
+  experienceLevel?: string | null;
+  difficulty?: string | null;
+  skills: string[];
+  preferences: Record<string, unknown>;
+};
+
+export type InterviewStatus = "CREATED" | "ACTIVE" | "COMPLETED" | "ABANDONED";
 
 export type Interview = {
   id: string;
@@ -24,7 +42,7 @@ export type Interview = {
   difficulty: string;
   durationMinutes: number;
   maxQuestions: number;
-  status: string;
+  status: InterviewStatus | string;
   overallScore?: number | null;
   startedAt?: string | null;
   completedAt?: string | null;
@@ -36,11 +54,19 @@ export type InterviewSummary = {
   jobRole: string;
   experienceLevel: string;
   difficulty: string;
-  status: string;
+  status: InterviewStatus | string;
   overallScore?: number | null;
   completedAt?: string | null;
   questionCount: number;
   answerCount: number;
+};
+
+export type DashboardInterviewSummary = {
+  id: string;
+  jobRole: string;
+  experienceLevel: string;
+  overallScore?: number | null;
+  completedAt?: string | null;
 };
 
 export type QuestionSummary = {
@@ -48,8 +74,17 @@ export type QuestionSummary = {
   questionText: string;
   questionType: string;
   orderIndex: number;
-  isFollowUp: boolean;
+  /** Jackson serializes Java `isFollowUp()` as `followUp`; `isFollowUp` kept for contract compatibility. */
+  followUp?: boolean;
+  isFollowUp?: boolean;
 };
+
+export function isQuestionFollowUp(q: Pick<QuestionSummary, "followUp" | "isFollowUp"> | null | undefined): boolean {
+  if (!q) return false;
+  return Boolean(q.followUp ?? q.isFollowUp);
+}
+
+export type EvaluationStatus = "PENDING" | "COMPLETED" | "FAILED";
 
 export type AnswerResponse = {
   id: string;
@@ -63,7 +98,7 @@ export type AnswerResponse = {
   improvements: string[];
   betterExample?: string | null;
   followUpRecommended: boolean;
-  evaluationStatus: string;
+  evaluationStatus: EvaluationStatus | string;
   createdAt: string;
 };
 
@@ -111,15 +146,17 @@ export type InterviewReport = {
   recommendations: string[];
 };
 
+export type ProgressPoint = {
+  period: string;
+  averageScore: number;
+  interviewCount: number;
+};
+
 export type DashboardResponse = {
   totalInterviews: number;
   averageScore: number | null;
-  recentInterviews: InterviewSummary[];
-  progressOverTime: Array<{
-    period: string;
-    averageScore: number;
-    interviewCount: number;
-  }>;
+  recentInterviews: DashboardInterviewSummary[];
+  progressOverTime: ProgressPoint[];
   weakSkillAreas: string[];
   recommendedImprovements: string[];
 };
