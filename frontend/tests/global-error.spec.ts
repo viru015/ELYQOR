@@ -20,7 +20,7 @@ test.describe("Diagnostic - Global Errors", () => {
     page.on("console", (msg) => {
       consoleMessages.push(`[${msg.type()}] ${msg.text()}`);
       if (msg.type() === "error") {
-        consoleErrors.push(msg.text());
+        jsErrors.push(msg.text());
       }
     });
 

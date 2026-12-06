@@ -17,8 +17,8 @@ test.describe("MockMate E2E", () => {
 
   test("registration page renders correctly", async ({ page }) => {
     await page.goto("/register", { waitUntil: "networkidle" });
-    await expect(page.locator("h1, h2, h3").first()).toContainText(
-      /create account|sign up/i,
+    await expect(page.locator("h1").first()).toContainText(
+      /Create account/i,
       { timeout: 10000 }
     );
     await expect(page.locator('input[id="fullName"]')).toBeVisible();
@@ -29,8 +29,8 @@ test.describe("MockMate E2E", () => {
 
   test("login page renders correctly", async ({ page }) => {
     await page.goto("/login", { waitUntil: "networkidle" });
-    await expect(page.locator("h1, h2, h3").first()).toContainText(
-      /welcome back|sign in/i,
+    await expect(page.locator("h1").first()).toContainText(
+      /Welcome back/i,
       { timeout: 10000 }
     );
     await expect(page.locator('input[id="email"]')).toBeVisible();

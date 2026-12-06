@@ -30,12 +30,19 @@ test.describe("Diagnostic - All Routes", () => {
       return {
         children: el.children.length,
         firstChildTag: el.firstElementChild?.tagName,
-        innerHTML: el.innerHTML?.substring(0, 200),
+        textLength: el.textContent?.length || 0,
+        textPreview: el.textContent?.substring(0, 200),
       };
     });
     console.log("#root:", JSON.stringify(rootHtml));
 
     await page.screenshot({ path: "/tmp/landing-diag.png", fullPage: true });
+
+    // Assertions
+    await expect(page).toHaveTitle(/MockMate/);
+    const h1Count = await page.locator("h1").count();
+    expect(h1Count).toBeGreaterThanOrEqual(1);
+    expect(jsErrors.length).toBe(0);
   });
 
   test("check if dashboard renders with token in localStorage", async ({ page }) => {
@@ -54,13 +61,10 @@ test.describe("Diagnostic - All Routes", () => {
 
     // Set token in localStorage and navigate directly to dashboard
     await page.goto("/login", { waitUntil: "networkidle" });
-    await page.evaluate((t) => {
-      localStorage.setItem("mockmate_token", t);
-      localStorage.setItem(
-        "mockmate_user",
-        JSON.stringify({ id: "test", email, fullName: "Route User", role: "USER" })
-      );
-    }, token);
+    const userJson = JSON.stringify({ id: "test", email, fullName: "Route User", role: "USER" });
+    await page.evaluate(
+      `localStorage.setItem("mockmate_token", ${JSON.stringify(token)}); localStorage.setItem("mockmate_user", ${JSON.stringify(userJson)});`
+    );
 
     await page.goto("/dashboard", { waitUntil: "networkidle" });
     await page.waitForTimeout(3000);
@@ -75,11 +79,16 @@ test.describe("Diagnostic - All Routes", () => {
       return {
         children: el.children.length,
         firstChildTag: el.firstElementChild?.tagName,
-        innerHTML: el.innerHTML?.substring(0, 200),
+        textLength: el.textContent?.length || 0,
+        textPreview: el.textContent?.substring(0, 200),
       };
     });
     console.log("#root:", JSON.stringify(rootHtml));
 
     await page.screenshot({ path: "/tmp/dashboard-direct.png", fullPage: true });
+
+    // Assertions
+    await expect(page.url()).toContain("/dashboard");
+    await expect(page.locator("h1")).toContainText(/Dashboard/i);
   });
 });
