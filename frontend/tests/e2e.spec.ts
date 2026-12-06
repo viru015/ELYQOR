@@ -1,13 +1,13 @@
 ﻿import { test, expect } from "@playwright/test";
 import crypto from "crypto";
 
-test.describe("MockMate E2E", () => {
+test.describe("Elyqor E2E", () => {
   const password = "password123";
   const fullName = "E2E Test User";
 
   test("landing page loads with correct assets and headline", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page).toHaveTitle(/MockMate/);
+    await expect(page).toHaveTitle(/Elyqor/);
     await expect(page.locator("h1")).toContainText(/Prepare smarter\.|Practice interviews/i);
 
     const cssCount = await page.locator('link[rel="stylesheet"], style').count();

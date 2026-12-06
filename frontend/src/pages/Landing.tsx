@@ -37,7 +37,7 @@ const CAPABILITIES = [
     icon: MessageSquareText,
     title: "Contextual follow-up probing",
     description:
-      "When an answer leaves technical depth on the table, MockMate generates a direct follow-up question in real time.",
+      "When an answer leaves technical depth on the table, Elyqor generates a direct follow-up question in real time.",
   },
   {
     code: "03",
@@ -182,7 +182,7 @@ export default function Landing() {
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" aria-hidden="true" />
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" aria-hidden="true" />
                   <span className="ml-2 font-mono text-[11px] text-ink-500 dark:text-slate-400">
-                    SAMPLE PREVIEW · MOCKMATE STUDIO
+                    SAMPLE PREVIEW · ELYQOR STUDIO
                   </span>
                 </div>
 
@@ -261,7 +261,7 @@ export default function Landing() {
                           Speaking
                         </span>
                       </div>
-                      <p className="mt-4 text-sm font-medium text-white">MockMate Voice Interviewer</p>
+                      <p className="mt-4 text-sm font-medium text-white">Elyqor Voice Interviewer</p>
                       <p className="mt-0.5 font-mono text-[11px] text-brand-200">
                         Gemini Live Free Tier · Synchronized orb
                       </p>
@@ -558,7 +558,7 @@ export default function Landing() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <BrandMark size="sm" />
           <p className="font-mono text-xs text-ink-400">
-            MockMate · AI-Powered Mock Interview Platform
+            Elyqor · AI-Powered Mock Interview Platform
           </p>
         </div>
       </footer>

@@ -43,7 +43,7 @@ export function BrandMark({
           isLightOnly ? "text-white" : "text-ink-900 dark:text-white",
         )}
       >
-        MockMate
+        Elyqor
       </span>
     </span>
   );

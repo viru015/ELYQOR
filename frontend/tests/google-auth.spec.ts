@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("MockMate Google Sign-In UI & OAuth Callback Flows", () => {
+test.describe("Elyqor Google Sign-In UI & OAuth Callback Flows", () => {
   test("renders Google Sign-In consistently on Login & Register across viewports without overflow", async ({
     page,
   }) => {

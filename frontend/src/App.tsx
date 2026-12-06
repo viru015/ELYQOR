@@ -20,7 +20,7 @@ export default function App() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[var(--mm-bg)]">
-          <PageLoader message="Loading MockMate..." />
+          <PageLoader message="Loading Elyqor..." />
         </div>
       }
     >

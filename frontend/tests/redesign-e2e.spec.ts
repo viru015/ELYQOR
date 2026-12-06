@@ -33,7 +33,7 @@ function attachNetworkAndConsoleGuards(page: Page) {
   return { consoleErrors, pageErrors, failedRequests };
 }
 
-test.describe("MockMate Redesign Full Integration, Themes & Responsive Verification", () => {
+test.describe("Elyqor Redesign Full Integration, Themes & Responsive Verification", () => {
   test("all authenticated pages work end-to-end with zero console or HTTP errors", async ({ page }) => {
     test.setTimeout(180000);
     ensureDir(SCREENSHOT_DIR);

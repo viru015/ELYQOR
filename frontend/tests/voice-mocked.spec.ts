@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import crypto from "crypto";
 
-test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API)", () => {
+test.describe("Elyqor Voice Interview UI & Flow (Mocked WebSocket Bridge + API)", () => {
   test("configures Gemini Live free-tier voice interview, connects mocked WebSocket bridge, toggles captions/mute, completes and views report", async ({
     page,
   }) => {
@@ -352,7 +352,7 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
     await page.click("button:has-text('Start interview')");
     await page.waitForURL(`/voice-interview/${interviewId}`);
 
-    await expect(page.locator("h1")).toContainText("MockMate AI Interviewer");
+    await expect(page.locator("h1")).toContainText("Elyqor AI Interviewer");
     await expect(page.locator("main").getByText("Gemini Live API (Free Tier)").first()).toBeVisible();
     await page.click("button:has-text('Start voice interview')");
 

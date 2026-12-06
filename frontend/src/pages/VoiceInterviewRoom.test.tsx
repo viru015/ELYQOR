@@ -175,7 +175,7 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
   it("renders active provider badge, voice studio controls, speaking state, waveforms, and live captions toggle", async () => {
     renderRoom();
 
-    expect(await screen.findByText("MockMate AI Interviewer")).toBeInTheDocument();
+    expect(await screen.findByText("Elyqor AI Interviewer")).toBeInTheDocument();
     expect(screen.getByText("Gemini Live API (Free Tier)")).toBeInTheDocument();
     expect(screen.getByText("AI Interviewer is speaking...")).toBeInTheDocument();
     expect(screen.getByLabelText("AI interviewer audio waveform")).toBeInTheDocument();
