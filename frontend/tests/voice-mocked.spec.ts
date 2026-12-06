@@ -8,6 +8,7 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
     const interviewId = "11111111-1111-1111-1111-111111111111";
     const sessionId = "22222222-2222-2222-2222-222222222222";
     let completed = false;
+    let completePayload: { entries?: Array<Record<string, unknown>> } | null = null;
 
     // Mock navigator.mediaDevices.getUserMedia & WebSocket bridge before app loads
     await page.addInitScript(() => {
@@ -263,6 +264,7 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
 
     await page.route(`**/api/voice/interviews/${interviewId}/sessions/${sessionId}/complete`, (route) => {
       completed = true;
+      completePayload = route.request().postDataJSON() as { entries?: Array<Record<string, unknown>> };
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -373,6 +375,11 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
     await page.click("button:has-text('End interview')");
     await page.click("div[role='dialog'] button:has-text('Finish & evaluate')");
     await page.waitForURL(`/completion/${interviewId}`);
+    expect(completePayload?.entries?.length).toBeGreaterThan(0);
+    for (const entry of completePayload?.entries ?? []) {
+      expect(typeof entry.final).toBe("boolean");
+      expect("isFinal" in entry).toBe(false);
+    }
     await expect(page.locator("h1")).toContainText("Interview complete");
     await expect(page.locator("text=Real-Time Voice")).toBeVisible();
 

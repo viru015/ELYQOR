@@ -169,6 +169,17 @@ export async function apiCreateVoiceSession(
   return res.data;
 }
 
+function serializeTranscriptInputs(entries: VoiceTranscriptInput[]) {
+  return entries.map((entry) => ({
+    speaker: entry.speaker,
+    transcriptText: entry.transcriptText,
+    ...(entry.realtimeItemId ? { realtimeItemId: entry.realtimeItemId } : {}),
+    sequenceIndex: entry.sequenceIndex,
+    final: Boolean(entry.final ?? (entry as { isFinal?: boolean }).isFinal ?? true),
+    spokenAt: entry.spokenAt,
+  }));
+}
+
 export async function apiSaveVoiceTranscripts(
   interviewId: string,
   sessionId: string,
@@ -176,7 +187,7 @@ export async function apiSaveVoiceTranscripts(
 ): Promise<VoiceTranscriptEntry[]> {
   const res = await api.post<VoiceTranscriptEntry[]>(
     `/voice/interviews/${interviewId}/sessions/${sessionId}/transcripts`,
-    { entries },
+    { entries: serializeTranscriptInputs(entries) },
   );
   return res.data;
 }
@@ -204,7 +215,7 @@ export async function apiCompleteVoiceSession(
 ): Promise<VoiceCompleteResponse> {
   const res = await api.post<VoiceCompleteResponse>(
     `/voice/interviews/${interviewId}/sessions/${sessionId}/complete`,
-    { entries, endReason },
+    { entries: serializeTranscriptInputs(entries), endReason },
   );
   return res.data;
 }

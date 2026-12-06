@@ -223,7 +223,7 @@ export type VoiceTranscriptInput = {
   transcriptText: string;
   realtimeItemId?: string;
   sequenceIndex: number;
-  isFinal: boolean;
+  final: boolean;
   spokenAt: string;
 };
 
@@ -233,7 +233,8 @@ export type VoiceTranscriptEntry = {
   transcriptText: string;
   realtimeItemId?: string | null;
   sequenceIndex: number;
-  isFinal: boolean;
+  final?: boolean;
+  isFinal?: boolean;
   spokenAt?: string | null;
   questionId?: string | null;
 };

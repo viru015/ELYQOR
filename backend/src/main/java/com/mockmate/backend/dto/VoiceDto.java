@@ -1,5 +1,7 @@
 package com.mockmate.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -210,6 +212,8 @@ public class VoiceDto {
         @Min(0)
         private Integer sequenceIndex;
 
+        @JsonProperty("final")
+        @JsonAlias("isFinal")
         private boolean isFinal = true;
         private String spokenAt;
 
@@ -221,8 +225,14 @@ public class VoiceDto {
         public void setRealtimeItemId(String realtimeItemId) { this.realtimeItemId = realtimeItemId; }
         public Integer getSequenceIndex() { return sequenceIndex; }
         public void setSequenceIndex(Integer sequenceIndex) { this.sequenceIndex = sequenceIndex; }
+
+        @JsonProperty("final")
         public boolean isFinal() { return isFinal; }
+
+        @JsonProperty("final")
+        @JsonAlias("isFinal")
         public void setFinal(boolean isFinal) { this.isFinal = isFinal; }
+
         public String getSpokenAt() { return spokenAt; }
         public void setSpokenAt(String spokenAt) { this.spokenAt = spokenAt; }
     }

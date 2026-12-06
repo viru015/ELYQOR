@@ -124,10 +124,12 @@ export default function VoiceInterviewRoom() {
   const [selectedProvider, setSelectedProvider] = useState<string>(preferredProvider ?? "gemini-live");
   const [selectedVoice, setSelectedVoice] = useState<string>("");
   const [pageError, setPageError] = useState("");
+  const [completionError, setCompletionError] = useState("");
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
 
   const timerExpiredRef = useRef(false);
   const startingRef = useRef(false);
+  const completingRef = useRef(false);
 
   const voice = useRealtimeVoice({
     interviewId: id ?? "",
@@ -178,7 +180,7 @@ export default function VoiceInterviewRoom() {
             transcriptText: e.transcriptText,
             realtimeItemId: e.realtimeItemId ?? undefined,
             sequenceIndex: e.sequenceIndex,
-            isFinal: e.isFinal,
+            final: Boolean(e.final ?? e.isFinal ?? true),
             spokenAt: e.spokenAt ?? new Date().toISOString(),
           })),
         );
@@ -229,16 +231,19 @@ export default function VoiceInterviewRoom() {
 
   const handleCompleteInterview = useCallback(
     async (reason = "user_ended") => {
-      if (!id || completing) return;
+      if (!id || completingRef.current) return;
+      completingRef.current = true;
       setCompleting(true);
-      setPageError("");
+      setCompletionError("");
       try {
-        const entries = await voice.disconnect();
+        let entries: VoiceTranscriptInput[] = voice.getUnsavedAndAllTranscripts();
+        try {
+          entries = await voice.disconnect();
+        } catch {
+          entries = voice.getUnsavedAndAllTranscripts();
+        }
         if (session?.sessionId) {
           await apiCompleteVoiceSession(id, session.sessionId, entries, reason);
-        } else {
-          navigate(`/completion/${id}`, { replace: true });
-          return;
         }
         setConfirmEndOpen(false);
         toast({
@@ -248,11 +253,13 @@ export default function VoiceInterviewRoom() {
         });
         navigate(`/completion/${id}`, { replace: true });
       } catch (err) {
-        setPageError(extractMessage(err));
+        setCompletionError(extractMessage(err));
+      } finally {
+        completingRef.current = false;
         setCompleting(false);
       }
     },
-    [completing, id, navigate, session?.sessionId, toast, voice],
+    [id, navigate, session?.sessionId, toast, voice],
   );
 
   useEffect(() => {
@@ -441,6 +448,31 @@ export default function VoiceInterviewRoom() {
                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Enable audio
               </Button>
+            </div>
+          )}
+
+          {completionError && !confirmEndOpen && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-400/30 bg-red-950/60 p-4 text-sm text-red-100 backdrop-blur"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">Could not complete interview</p>
+                    <p className="mt-0.5 text-xs text-red-200">{completionError}</p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => setConfirmEndOpen(true)}
+                  loading={completing}
+                >
+                  Retry completion
+                </Button>
+              </div>
             </div>
           )}
 
@@ -776,12 +808,17 @@ export default function VoiceInterviewRoom() {
         open={confirmEndOpen}
         title="End voice interview?"
         description="MockMate will save your full spoken transcript, evaluate each question and answer, and prepare your final score report."
+        errorMessage={completionError || undefined}
         confirmLabel="Finish & evaluate"
         cancelLabel="Keep talking"
         destructive
         loading={completing}
         onConfirm={() => void handleCompleteInterview("user_ended")}
-        onCancel={() => setConfirmEndOpen(false)}
+        onCancel={() => {
+          if (!completing) {
+            setConfirmEndOpen(false);
+          }
+        }}
       />
     </div>
   );

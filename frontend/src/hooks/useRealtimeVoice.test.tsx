@@ -266,11 +266,18 @@ describe("useRealtimeVoice startup lifecycle & WebSocket bridge", () => {
     });
     expect(result.current.connectionState).toBe("connected");
 
-    await act(async () => {
-      await result.current.disconnect();
+    // Simulate ws.close() throwing during cleanup: disconnect() must still resolve cleanly with transcripts
+    sockets[1]!.close.mockImplementation(() => {
+      throw new Error("socket close failed");
     });
 
-    expect(sockets[1]!.close).toHaveBeenCalled();
+    let returnedEntries: unknown[] = [];
+    await act(async () => {
+      returnedEntries = await result.current.disconnect();
+    });
+
+    expect(returnedEntries).toHaveLength(2);
+    expect((returnedEntries[0] as { final?: boolean }).final).toBe(true);
     expect(result.current.connectionState).toBe("disconnected");
   });
 });
