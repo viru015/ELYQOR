@@ -1,7 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { AuthProvider, useAuth, apiLogin, apiRegister, extractMessage } from "@/hooks/useAuth";
+import {
+  AuthProvider,
+  useAuth,
+  apiLogin,
+  apiRegister,
+  apiSaveVoiceTranscripts,
+  apiCompleteVoiceSession,
+  extractMessage,
+} from "@/hooks/useAuth";
 
 vi.mock("@/services/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/api")>();
@@ -112,5 +120,63 @@ describe("api helpers", () => {
     const res = await apiRegister("a@b.c", "pw", "A");
     expect(res.token).toBe("t");
     expect(api.post).toHaveBeenLastCalledWith("/auth/register", { email: "a@b.c", password: "pw", fullName: "A" });
+  });
+
+  it("voice transcript & completion APIs serialize canonical 'final' property and omit 'isFinal'", async () => {
+    (api.post as any).mockClear();
+    (api.post as any).mockResolvedValue({ data: [] });
+    await apiSaveVoiceTranscripts("iv-1", "sess-1", [
+      {
+        speaker: "AI",
+        transcriptText: "Question 1?",
+        sequenceIndex: 0,
+        final: true,
+        spokenAt: "2026-12-06T08:00:00Z",
+      },
+    ]);
+
+    const saveCall = (api.post as any).mock.calls[0];
+    expect(saveCall[0]).toBe("/voice/interviews/iv-1/sessions/sess-1/transcripts");
+    expect(saveCall[1].entries[0]).toEqual({
+      speaker: "AI",
+      transcriptText: "Question 1?",
+      sequenceIndex: 0,
+      final: true,
+      spokenAt: "2026-12-06T08:00:00Z",
+    });
+    expect("isFinal" in saveCall[1].entries[0]).toBe(false);
+
+    (api.post as any).mockClear();
+    (api.post as any).mockResolvedValue({ data: { interview: {}, report: {} } });
+    await apiCompleteVoiceSession(
+      "iv-1",
+      "sess-1",
+      [
+        {
+          speaker: "CANDIDATE",
+          transcriptText: "My answer",
+          sequenceIndex: 1,
+          final: false,
+          spokenAt: "2026-12-06T08:00:30Z",
+        },
+      ],
+      "user_ended",
+    );
+
+    const completeCall = (api.post as any).mock.calls[0];
+    expect(completeCall[0]).toBe("/voice/interviews/iv-1/sessions/sess-1/complete");
+    expect(completeCall[1]).toEqual({
+      endReason: "user_ended",
+      entries: [
+        {
+          speaker: "CANDIDATE",
+          transcriptText: "My answer",
+          sequenceIndex: 1,
+          final: false,
+          spokenAt: "2026-12-06T08:00:30Z",
+        },
+      ],
+    });
+    expect("isFinal" in completeCall[1].entries[0]).toBe(false);
   });
 });

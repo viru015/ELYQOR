@@ -24,6 +24,7 @@ type BridgeServerEvent = {
   text?: string;
   sequenceIndex?: number;
   isFinal?: boolean;
+  final?: boolean;
   itemId?: string;
   code?: string;
   message?: string;
@@ -307,7 +308,7 @@ export function useRealtimeVoice({
             speaker: "AI",
             transcriptText: activeAiRef.current.trim(),
             sequenceIndex: seqRef.current++,
-            isFinal: false,
+            final: false,
             spokenAt: new Date().toISOString(),
           });
           activeAiRef.current = "";
@@ -318,7 +319,7 @@ export function useRealtimeVoice({
             speaker: "CANDIDATE",
             transcriptText: activeCandidateRef.current.trim(),
             sequenceIndex: seqRef.current++,
-            isFinal: false,
+            final: false,
             spokenAt: new Date().toISOString(),
           });
           activeCandidateRef.current = "";
@@ -521,7 +522,8 @@ export function useRealtimeVoice({
         case "transcript": {
           const speaker = ev.speaker === "AI" || ev.speaker === "SYSTEM" ? ev.speaker : "CANDIDATE";
           const text = ev.text ?? "";
-          if (!ev.isFinal) {
+          const eventIsFinal = Boolean(ev.final ?? ev.isFinal);
+          if (!eventIsFinal) {
             if (speaker === "AI") {
               activeAiRef.current = text;
               setActiveAiCaption(text);
@@ -549,7 +551,7 @@ export function useRealtimeVoice({
                 transcriptText: text.trim(),
                 realtimeItemId: ev.itemId,
                 sequenceIndex: seq,
-                isFinal: true,
+                final: true,
                 spokenAt: new Date().toISOString(),
               };
               transcriptRef.current = [...transcriptRef.current, entry];
@@ -732,8 +734,18 @@ export function useRealtimeVoice({
   }, []);
 
   const disconnect = useCallback(async () => {
-    const entries = await flushPendingTranscripts(true);
-    cleanupMediaAndSocket();
+    connectAttemptRef.current += 1;
+    let entries: VoiceTranscriptInput[] = transcriptRef.current;
+    try {
+      entries = await flushPendingTranscripts(true);
+    } catch {
+      entries = transcriptRef.current;
+    }
+    try {
+      cleanupMediaAndSocket();
+    } catch {
+      // Ensure WebSocket/AudioContext cleanup errors never block interview completion
+    }
     setConnectionState("disconnected");
     setTurnState("idle");
     return entries;

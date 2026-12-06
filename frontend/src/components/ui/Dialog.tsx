@@ -6,6 +6,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  errorMessage,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   destructive = false,
@@ -16,6 +17,7 @@ export function ConfirmDialog({
   open: boolean;
   title: string;
   description: string;
+  errorMessage?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
@@ -66,6 +68,14 @@ export function ConfirmDialog({
             <X className="h-4 w-4" />
           </button>
         </div>
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mt-4 rounded-xl border border-red-300/70 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800 dark:border-red-500/35 dark:bg-red-950/60 dark:text-red-200"
+          >
+            {errorMessage}
+          </div>
+        )}
         <div className="mt-6 flex items-center justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={loading}>
             {cancelLabel}
