@@ -4,6 +4,16 @@ Elyqor helps students, freshers, and job seekers prepare for technical and HR in
 
 Elyqor is a full-stack mock interview platform with a Java Spring Boot backend, Python FastAPI AI service, PostgreSQL database, and React/TypeScript frontend. It features JWT + BCrypt authentication, Google OAuth 2.0 / OpenID Connect sign-in with account linking, AI-generated questions and evaluations, adaptive follow-up questions, voice interview support via Gemini Live, and a comprehensive performance dashboard.
 
+## Features
+
+- **Authentication**: Email/password registration & login with BCrypt hashing and JWT sessions; Google OAuth 2.0 / OIDC sign-in with RS256 ID token verification and account linking
+- **Interview workflow**: Configure role, seniority, difficulty, duration, and question limit; AI-generated opening questions; adaptive follow-up questions based on answer quality
+- **Evaluation**: Structured 5-criteria scoring (correctness, relevance, completeness, clarity, practical understanding) with strengths, weaknesses, missing concepts, and improvement suggestions
+- **Dashboard**: Interview history, progress trends, weak-area identification, and per-question reports
+- **Voice interviews**: Gemini Live WebSocket sessions with real-time transcript persistence, local camera preview, and AI speaking orb synchronized to audio state
+- **Rate limiting**: Token-bucket rate limiting on auth and AI endpoints
+- **Multi-provider AI**: Configurable mock, NVIDIA Nemotron, or OpenAI-compatible LLM provider
+
 ## Architecture
 
 | Layer | Technology |
@@ -309,6 +319,13 @@ Voice interviews use Google's Gemini Live API via WebSocket:
 ## MVP Scope & Limitations
 
 Text-based interviews with optional voice (Gemini Live); no payments, no multi-tenant organizations. Follow-up questions adapt to answer quality. AI feedback is an estimate for practice, not a guarantee of real interview performance.
+
+## Contributing
+
+1. Fork the repository and create a feature branch from `hermes/elyqor-branding-integration`
+2. Make your changes and verify with `npm run build`, `npx tsc --noEmit`, `npm run test`, and `mvn test`
+3. Ensure no secrets are committed (`.env` is gitignored; `.env.example` is the template)
+4. Open a pull request against `hermes/elyqor-branding-integration`
 
 ## License
 

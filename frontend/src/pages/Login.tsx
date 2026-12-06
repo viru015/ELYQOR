@@ -75,6 +75,14 @@ export default function Login() {
       <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
         <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-black/10 bg-white shadow-elevated dark:border-white/15 dark:bg-navy-900 md:grid-cols-12">
           <div className="cofounder-sky-band relative hidden flex-col justify-between p-8 text-white md:col-span-5 md:flex">
+            <div className="relative mb-4">
+              <img
+                src="/logo.png"
+                alt="Elyqor"
+                className="h-8 w-8 object-contain"
+                loading="eager"
+              />
+            </div>
             <div className="relative">
               <div className="mb-5 inline-flex items-center rounded-xl bg-white px-3 py-2">
                 <img src="/logo.png" alt="Elyqor" className="h-10 w-auto object-contain" />
