@@ -31,6 +31,7 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
     private final VoiceInterviewService voiceInterviewService;
     private final ObjectMapper objectMapper;
     private final Map<String, ActiveBridge> bridges = new ConcurrentHashMap<>();
+    private final Map<UUID, String> activeSocketByVoiceSession = new ConcurrentHashMap<>();
 
     public VoiceWebSocketHandler(
             JwtService jwtService,
@@ -70,7 +71,8 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
 
         String token = extractQueryParam(uri.getRawQuery(), "token");
         if (token == null || token.isBlank()) {
-            wsSession.close(CloseStatus.POLICY_VIOLATION);
+            sendErrorAndClose(wsSession, "AUTH_FAILED", "Missing authentication token for voice session.",
+                    CloseStatus.POLICY_VIOLATION);
             return;
         }
 
@@ -78,8 +80,14 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
         try {
             String email = jwtService.extractUsername(token);
             user = userService.getUserByEmail(email);
+            if (!user.isActive()) {
+                sendErrorAndClose(wsSession, "AUTH_FAILED", "User account is inactive.",
+                        CloseStatus.POLICY_VIOLATION);
+                return;
+            }
         } catch (Exception e) {
-            wsSession.close(CloseStatus.POLICY_VIOLATION);
+            sendErrorAndClose(wsSession, "AUTH_FAILED", "Authentication token is invalid or expired.",
+                    CloseStatus.POLICY_VIOLATION);
             return;
         }
 
@@ -87,21 +95,44 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
         try {
             ctx = voiceInterviewService.loadAuthorizedBridgeContext(interviewId, voiceSessionId, user.getId());
         } catch (Exception e) {
-            sendJson(wsSession, Map.of("type", "error", "code", "UNAUTHORIZED_OR_EXPIRED", "message", e.getMessage()));
-            wsSession.close(CloseStatus.POLICY_VIOLATION);
+            String msg = e.getMessage() != null && !e.getMessage().isBlank()
+                    ? e.getMessage()
+                    : "Unauthorized or expired voice session.";
+            sendErrorAndClose(wsSession, "UNAUTHORIZED_OR_EXPIRED", msg, CloseStatus.POLICY_VIOLATION);
             return;
         }
+
+        // Prevent duplicate active sockets for the same voice session
+        String previousSocketId = activeSocketByVoiceSession.put(voiceSessionId, wsSession.getId());
+        if (previousSocketId != null && !previousSocketId.equals(wsSession.getId())) {
+            ActiveBridge prev = bridges.remove(previousSocketId);
+            if (prev != null) {
+                log.info("Closing superseded voice bridge socket {} for session {}", previousSocketId, voiceSessionId);
+                prev.handle.close();
+                try {
+                    if (prev.wsSession.isOpen()) {
+                        prev.wsSession.close(CloseStatus.NORMAL);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        log.info("Browser voice WebSocket connected for session {} (provider={}, socket={})",
+                voiceSessionId, ctx.provider().getId(), wsSession.getId());
 
         AtomicInteger seqCounter = new AtomicInteger(ctx.nextSequenceIndex());
         VoiceProvider.VoiceBridgeListener listener = new VoiceProvider.VoiceBridgeListener() {
             @Override
             public void onReady(String model, String voice) {
+                log.info("Voice bridge ready for session {} (provider={}, model={}, voice={})",
+                        voiceSessionId, ctx.provider().getId(), model, voice);
                 sendJson(wsSession, Map.of(
                         "type", "ready",
                         "provider", ctx.provider().getId(),
                         "providerDisplayName", ctx.provider().getDisplayName(),
-                        "model", model,
-                        "voice", voice,
+                        "model", model != null ? model : "",
+                        "voice", voice != null ? voice : "",
                         "remainingSeconds", ctx.remainingSeconds()
                 ));
             }
@@ -144,6 +175,8 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
 
             @Override
             public void onError(String code, String message, boolean quotaExceeded) {
+                log.warn("Voice bridge error for session {} (code={}, quota={}): {}",
+                        voiceSessionId, code, quotaExceeded, message);
                 sendJson(wsSession, Map.of(
                         "type", "error",
                         "code", code != null ? code : "VOICE_ERROR",
@@ -154,6 +187,7 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
 
             @Override
             public void onClosed(String reason) {
+                log.info("Upstream voice provider closed for session {}: {}", voiceSessionId, reason);
                 sendJson(wsSession, Map.of("type", "provider_closed", "reason", reason != null ? reason : "closed"));
             }
         };
@@ -167,11 +201,14 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
                     ctx.session().getVoice(),
                     listener
             );
-            bridges.put(wsSession.getId(), new ActiveBridge(handle));
+            bridges.put(wsSession.getId(), new ActiveBridge(voiceSessionId, wsSession, handle));
         } catch (Exception e) {
             log.warn("Failed opening voice bridge for session {}: {}", voiceSessionId, e.getMessage());
-            sendJson(wsSession, Map.of("type", "error", "code", "BRIDGE_OPEN_FAILED", "message", e.getMessage()));
-            wsSession.close(CloseStatus.SERVER_ERROR);
+            activeSocketByVoiceSession.remove(voiceSessionId, wsSession.getId());
+            String msg = e.getMessage() != null && !e.getMessage().isBlank()
+                    ? e.getMessage()
+                    : "Failed to open voice provider bridge.";
+            sendErrorAndClose(wsSession, "BRIDGE_OPEN_FAILED", msg, CloseStatus.SERVER_ERROR);
         }
     }
 
@@ -203,7 +240,25 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession wsSession, CloseStatus status) {
         ActiveBridge bridge = bridges.remove(wsSession.getId());
         if (bridge != null) {
+            activeSocketByVoiceSession.remove(bridge.voiceSessionId, wsSession.getId());
+            log.info("Browser voice WebSocket closed for session {} (status={})",
+                    bridge.voiceSessionId, status != null ? status.getCode() : "unknown");
             bridge.handle.close();
+        }
+    }
+
+    private void sendErrorAndClose(WebSocketSession wsSession, String code, String message, CloseStatus status) {
+        sendJson(wsSession, Map.of(
+                "type", "error",
+                "code", code != null ? code : "VOICE_ERROR",
+                "message", message != null ? message : "Voice session error",
+                "quotaExceeded", false
+        ));
+        try {
+            if (wsSession.isOpen()) {
+                wsSession.close(status);
+            }
+        } catch (Exception ignored) {
         }
     }
 
@@ -231,5 +286,5 @@ public class VoiceWebSocketHandler extends TextWebSocketHandler {
         return null;
     }
 
-    private record ActiveBridge(VoiceProvider.VoiceBridgeHandle handle) {}
+    private record ActiveBridge(UUID voiceSessionId, WebSocketSession wsSession, VoiceProvider.VoiceBridgeHandle handle) {}
 }

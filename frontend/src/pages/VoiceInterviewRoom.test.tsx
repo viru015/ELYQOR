@@ -4,6 +4,7 @@ import "@testing-library/jest-dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import VoiceInterviewRoom from "@/pages/VoiceInterviewRoom";
+import type { MicPermissionState, VoiceConnectionState, VoiceTurnState } from "@/hooks/useRealtimeVoice";
 
 const mocks = vi.hoisted(() => ({
   apiGetInterview: vi.fn(),
@@ -12,8 +13,34 @@ const mocks = vi.hoisted(() => ({
   apiCreateVoiceSession: vi.fn(),
   apiCompleteVoiceSession: vi.fn(),
   connect: vi.fn(),
+  cancelConnect: vi.fn(),
   disconnect: vi.fn(),
   toggleMute: vi.fn(),
+  preparePlaybackAudio: vi.fn(),
+  resumePlaybackAudio: vi.fn(),
+  hookState: {
+    micPermission: "granted" as MicPermissionState,
+    connectionState: "connected" as VoiceConnectionState,
+    turnState: "ai_speaking" as VoiceTurnState,
+    isMuted: false,
+    aiAudioLevel: 0.6,
+    micAudioLevel: 0.1,
+    audioAutoplayBlocked: false,
+    transcript: [
+      {
+        speaker: "AI" as const,
+        transcriptText: "Welcome! Walk me through a distributed system you designed.",
+        sequenceIndex: 0,
+        isFinal: true,
+        spokenAt: "2026-12-06T08:00:00Z",
+      },
+    ],
+    activeAiCaption: "",
+    activeCandidateCaption: "",
+    questionCount: 1,
+    quotaExceeded: false,
+    error: "",
+  },
 }));
 
 vi.mock("@/hooks/useAuth", async (importOriginal) => {
@@ -30,37 +57,56 @@ vi.mock("@/hooks/useAuth", async (importOriginal) => {
 
 vi.mock("@/hooks/useRealtimeVoice", () => ({
   useRealtimeVoice: () => ({
-    micPermission: "granted",
-    connectionState: "connected",
-    turnState: "ai_speaking",
-    isMuted: false,
-    aiAudioLevel: 0.6,
-    micAudioLevel: 0.1,
-    transcript: [
-      {
-        speaker: "AI",
-        transcriptText: "Welcome! Walk me through a distributed system you designed.",
-        sequenceIndex: 0,
-        isFinal: true,
-        spokenAt: "2026-12-06T08:00:00Z",
-      },
-    ],
-    activeAiCaption: "",
-    activeCandidateCaption: "",
-    questionCount: 1,
-    quotaExceeded: false,
-    error: "",
+    ...mocks.hookState,
     connect: mocks.connect,
+    cancelConnect: mocks.cancelConnect,
     disconnect: mocks.disconnect.mockResolvedValue([]),
     toggleMute: mocks.toggleMute,
+    preparePlaybackAudio: mocks.preparePlaybackAudio,
+    resumePlaybackAudio: mocks.resumePlaybackAudio,
     flushPendingTranscripts: vi.fn(),
-    getUnsavedAndAllTranscripts: () => [],
+    getUnsavedAndAllTranscripts: () => mocks.hookState.transcript,
   }),
 }));
+
+function renderRoom() {
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={["/voice-interview/iv-voice-1"]}>
+        <Routes>
+          <Route path="/voice-interview/:id" element={<VoiceInterviewRoom />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+}
 
 describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.hookState = {
+      micPermission: "granted",
+      connectionState: "connected",
+      turnState: "ai_speaking",
+      isMuted: false,
+      aiAudioLevel: 0.6,
+      micAudioLevel: 0.1,
+      audioAutoplayBlocked: false,
+      transcript: [
+        {
+          speaker: "AI",
+          transcriptText: "Welcome! Walk me through a distributed system you designed.",
+          sequenceIndex: 0,
+          isFinal: true,
+          spokenAt: "2026-12-06T08:00:00Z",
+        },
+      ],
+      activeAiCaption: "",
+      activeCandidateCaption: "",
+      questionCount: 1,
+      quotaExceeded: false,
+      error: "",
+    };
     mocks.apiGetInterview.mockResolvedValue({
       id: "iv-voice-1",
       jobRole: "Backend Engineer",
@@ -99,18 +145,26 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
       },
     });
     mocks.apiGetVoiceTranscript.mockResolvedValue([]);
+    mocks.apiCreateVoiceSession.mockResolvedValue({
+      sessionId: "sess-1",
+      interviewId: "iv-voice-1",
+      provider: "gemini-live",
+      providerDisplayName: "Gemini Live API (Free Tier)",
+      freeTier: true,
+      fallbackActivated: false,
+      model: "gemini-2.5-flash-native-audio-preview-12-2025",
+      voice: "Aoede",
+      status: "ACTIVE",
+      wsPath: "/ws/voice/iv-voice-1/sess-1",
+      remainingSeconds: 1800,
+      maxQuestions: 5,
+      openingPrompt: "Open interview.",
+    });
+    mocks.connect.mockResolvedValue(true);
   });
 
   it("renders active provider badge, voice studio controls, speaking state, waveforms, and live captions toggle", async () => {
-    render(
-      <AuthProvider>
-        <MemoryRouter initialEntries={["/voice-interview/iv-voice-1"]}>
-          <Routes>
-            <Route path="/voice-interview/:id" element={<VoiceInterviewRoom />} />
-          </Routes>
-        </MemoryRouter>
-      </AuthProvider>,
-    );
+    renderRoom();
 
     expect(await screen.findByText("MockMate AI Interviewer")).toBeInTheDocument();
     expect(screen.getByText("Gemini Live API (Free Tier)")).toBeInTheDocument();
@@ -125,5 +179,53 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /mute microphone/i }));
     expect(mocks.toggleMute).toHaveBeenCalled();
+  });
+
+  it("shows Start voice interview button in idle state and invokes preparePlaybackAudio + session creation on click", async () => {
+    mocks.hookState.connectionState = "idle";
+    mocks.hookState.turnState = "idle";
+    mocks.hookState.transcript = [];
+
+    renderRoom();
+
+    expect(await screen.findByText("Click Start Voice Interview to begin")).toBeInTheDocument();
+    const startBtn = screen.getByRole("button", { name: /start voice interview/i });
+    expect(startBtn).toBeInTheDocument();
+
+    fireEvent.click(startBtn);
+    await waitFor(() => {
+      expect(mocks.preparePlaybackAudio).toHaveBeenCalled();
+      expect(mocks.apiCreateVoiceSession).toHaveBeenCalledWith("iv-voice-1", {
+        provider: "gemini-live",
+        voice: "Aoede",
+      });
+      expect(mocks.connect).toHaveBeenCalled();
+    });
+  });
+
+  it("shows honest connecting label and Cancel control during connecting state instead of Start CTA copy", async () => {
+    mocks.hookState.connectionState = "connecting";
+    mocks.hookState.turnState = "idle";
+    mocks.hookState.transcript = [];
+
+    renderRoom();
+
+    expect(await screen.findByText("Connecting to AI voice interviewer...")).toBeInTheDocument();
+    expect(screen.queryByText("Click Start Voice Interview to begin")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
+    expect(mocks.cancelConnect).toHaveBeenCalled();
+  });
+
+  it("shows Retry start / Reconnect and Text Mode fallback when in error state", async () => {
+    mocks.hookState.connectionState = "error";
+    mocks.hookState.turnState = "idle";
+    mocks.hookState.error = "Timed out waiting for Gemini Live session initialization.";
+
+    renderRoom();
+
+    expect(await screen.findByText("Voice connection interrupted")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /retry start/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /switch to text mode/i })).toBeInTheDocument();
   });
 });

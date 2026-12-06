@@ -11,10 +11,21 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
 
     // Mock navigator.mediaDevices.getUserMedia & WebSocket bridge before app loads
     await page.addInitScript(() => {
+      const win = window as unknown as {
+        __voiceReadyDispatched?: boolean;
+        __micCalledBeforeReady?: boolean;
+        WebSocket: unknown;
+      };
+      win.__voiceReadyDispatched = false;
+      win.__micCalledBeforeReady = false;
+
       Object.defineProperty(navigator, "mediaDevices", {
         configurable: true,
         value: {
           getUserMedia: async () => {
+            if (!win.__voiceReadyDispatched) {
+              win.__micCalledBeforeReady = true;
+            }
             const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
             const ctx = new Ctx();
             const osc = ctx.createOscillator();
@@ -40,6 +51,7 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
             return new NativeWS(url) as unknown as MockVoiceWebSocket;
           }
           setTimeout(() => {
+            win.__voiceReadyDispatched = true;
             this.onmessage?.({
               data: JSON.stringify({
                 type: "ready",
@@ -49,7 +61,16 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
                 voice: "Aoede",
               }),
             } as MessageEvent);
-          }, 40);
+          }, 80);
+          setTimeout(() => {
+            this.onmessage?.({
+              data: JSON.stringify({
+                type: "ai_audio",
+                sampleRate: 24000,
+                data: "AAAAAA==",
+              }),
+            } as MessageEvent);
+          }, 120);
           setTimeout(() => {
             this.onmessage?.({
               data: JSON.stringify({
@@ -60,7 +81,14 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
                 isFinal: true,
               }),
             } as MessageEvent);
-          }, 100);
+          }, 140);
+          setTimeout(() => {
+            this.onmessage?.({
+              data: JSON.stringify({
+                type: "turn_complete",
+              }),
+            } as MessageEvent);
+          }, 160);
           setTimeout(() => {
             this.onmessage?.({
               data: JSON.stringify({
@@ -71,10 +99,10 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
                 isFinal: true,
               }),
             } as MessageEvent);
-          }, 180);
+          }, 210);
         }
       }
-      (window as unknown as { WebSocket: unknown }).WebSocket = MockVoiceWebSocket;
+      win.WebSocket = MockVoiceWebSocket;
     });
 
     await page.route("**/api/profile", (route) =>
@@ -326,6 +354,10 @@ test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API
     await page.click("button:has-text('Start voice interview')");
 
     await expect(page.getByRole("banner").getByText("Connected")).toBeVisible({ timeout: 10000 });
+    const micPremature = await page.evaluate(
+      () => (window as unknown as { __micCalledBeforeReady?: boolean }).__micCalledBeforeReady,
+    );
+    expect(micPremature).toBe(false);
     await page.click("button:has-text('Live captions')");
     await expect(
       page.getByRole("region", { name: "Live captions and transcript" }).getByText("high-throughput backend service"),

@@ -75,7 +75,19 @@ function getMicMeta(state: MicPermissionState): { label: string; variant: BadgeV
   }
 }
 
-function getTurnLabel(state: VoiceTurnState): string {
+function getTurnLabel(state: VoiceTurnState, connectionState: VoiceConnectionState): string {
+  if (connectionState === "connecting") {
+    return "Connecting to AI voice interviewer...";
+  }
+  if (connectionState === "reconnecting") {
+    return "Reconnecting voice session...";
+  }
+  if (connectionState === "error") {
+    return "Voice connection interrupted";
+  }
+  if (connectionState === "disconnected") {
+    return "Voice session disconnected";
+  }
   switch (state) {
     case "ai_speaking":
       return "AI Interviewer is speaking...";
@@ -115,6 +127,7 @@ export default function VoiceInterviewRoom() {
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
 
   const timerExpiredRef = useRef(false);
+  const startingRef = useRef(false);
 
   const voice = useRealtimeVoice({
     interviewId: id ?? "",
@@ -183,9 +196,12 @@ export default function VoiceInterviewRoom() {
 
   const startOrReconnectVoice = useCallback(
     async (isReconnect = false) => {
-      if (!id || starting || completing) return;
+      if (!id || startingRef.current || completing) return;
+      startingRef.current = true;
       setStarting(true);
       setPageError("");
+      // Unlock AudioContext immediately inside the click gesture before async requests
+      voice.preparePlaybackAudio();
       try {
         const created = await apiCreateVoiceSession(id, {
           provider: selectedProvider,
@@ -197,11 +213,19 @@ export default function VoiceInterviewRoom() {
       } catch (err) {
         setPageError(extractMessage(err));
       } finally {
+        startingRef.current = false;
         setStarting(false);
       }
     },
-    [completing, id, selectedProvider, selectedVoice, starting, voice],
+    [completing, id, selectedProvider, selectedVoice, voice],
   );
+
+  const handleCancelConnecting = useCallback(() => {
+    startingRef.current = false;
+    setStarting(false);
+    setPageError("");
+    voice.cancelConnect();
+  }, [voice]);
 
   const handleCompleteInterview = useCallback(
     async (reason = "user_ended") => {
@@ -407,6 +431,19 @@ export default function VoiceInterviewRoom() {
             )}
           </div>
 
+          {voice.audioAutoplayBlocked && voice.connectionState === "connected" && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-950/60 px-4 py-3 text-xs text-amber-100"
+            >
+              <span>Browser paused AI audio playback. Click Enable audio to hear the interviewer.</span>
+              <Button size="sm" variant="secondary" onClick={() => void voice.resumePlaybackAudio()}>
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Enable audio
+              </Button>
+            </div>
+          )}
+
           {combinedError && (
             <div
               role="alert"
@@ -478,7 +515,9 @@ export default function VoiceInterviewRoom() {
               MockMate AI Interviewer
             </h1>
             <p className="mt-1.5 text-sm font-medium text-brand-200" aria-live="polite">
-              {completing ? "Saving transcript & evaluating responses..." : getTurnLabel(voice.turnState)}
+              {completing
+                ? "Saving transcript & evaluating responses..."
+                : getTurnLabel(voice.turnState, voice.connectionState)}
             </p>
 
             {/* Dual Audio Waveforms (AI Speech & Candidate Mic) */}
@@ -521,11 +560,11 @@ export default function VoiceInterviewRoom() {
             </div>
 
             {/* Pre-connection Start CTA & Provider/Voice Picker */}
-            {voice.connectionState === "idle" && !session && (
+            {voice.connectionState === "idle" && (
               <div className="mt-8 space-y-4">
                 <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-300">
                   Using zero-cost provider: <strong className="text-white">{providerDisplayName}</strong>.
-                  When you start, your browser will ask for microphone access and the AI interviewer will greet you.
+                  When you start, your browser will connect to the voice session, initialize audio, and the AI interviewer will greet you.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   {voiceConfig?.providers && (
@@ -575,6 +614,26 @@ export default function VoiceInterviewRoom() {
                     .
                   </p>
                 )}
+              </div>
+            )}
+
+            {(voice.connectionState === "connecting" || voice.connectionState === "reconnecting") && (
+              <div className="mt-8 flex flex-col items-center gap-3">
+                <p className="inline-flex items-center gap-2 text-xs text-slate-300">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-300" aria-hidden="true" />
+                  Initializing {providerDisplayName} and verifying audio readiness...
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleCancelConnecting}
+                    className="border-white/20 bg-white/5 text-white hover:bg-white/15"
+                  >
+                    Cancel
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -680,15 +739,15 @@ export default function VoiceInterviewRoom() {
             {showCaptions ? "Hide captions" : "Live captions"}
           </Button>
 
-          {(voice.connectionState === "disconnected" || voice.connectionState === "error") && session && (
+          {(voice.connectionState === "disconnected" || voice.connectionState === "error") && (
             <Button
               type="button"
               variant="secondary"
-              onClick={() => startOrReconnectVoice(true)}
+              onClick={() => startOrReconnectVoice(Boolean(session))}
               loading={starting}
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Reconnect
+              {session ? "Reconnect" : "Retry start"}
             </Button>
           )}
 
