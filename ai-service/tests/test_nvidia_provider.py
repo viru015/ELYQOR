@@ -23,8 +23,8 @@ def _make_provider():
     provider = NVIDIAProvider.__new__(NVIDIAProvider)
     provider.api_key = "test-nvidia-key-12345"
     provider.base_url = "https://integrate.api.nvidia.com/v1"
-    provider.model = "nvidia/nemotron-3.5-super-120b-a12b"
-    provider.reasoning_effort = "high"
+    provider.model = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    provider.reasoning_effort = "low"
     provider.max_tokens = 4096
     provider.client = AsyncMock()
     return provider
@@ -97,10 +97,10 @@ def test_nvidia_request_construction():
     assert headers["Content-Type"] == "application/json"
 
     body = call_args[1]["json"]
-    assert body["model"] == "nvidia/nemotron-3.5-super-120b-a12b"
+    assert body["model"] == "nvidia/nemotron-3.5-super-vl-120b-a12b"
     assert body["temperature"] == 0.7
     assert body["max_tokens"] == 4096
-    assert body["reasoning_effort"] == "high"
+    assert body["reasoning_effort"] == "low"
     assert body["response_format"] == {"type": "json_object"}
     assert len(body["messages"]) == 2
     assert body["messages"][0]["role"] == "system"
