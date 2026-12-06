@@ -3,6 +3,7 @@ package com.mockmate.backend.exception;
 import com.mockmate.backend.dto.ErrorDto.ApiError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -19,6 +20,11 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ApiError> handleBusinessException(BusinessException ex, jakarta.servlet.http.HttpServletRequest request) {
+        return build(ex.getErrorCode(), ex.getReason(), HttpStatus.valueOf(ex.getStatusCode().value()), request, ex);
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex, jakarta.servlet.http.HttpServletRequest request) {

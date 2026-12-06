@@ -170,6 +170,7 @@ public class InterviewService {
         answer.setInterview(interview);
         answer.setAnswerText(request.getAnswerText());
         answer.setEvaluationStatus(Answer.EvaluationStatus.PENDING);
+        answer.setCreatedAt(Instant.now());
         answer = answerRepository.save(answer);
 
         BigDecimal score;

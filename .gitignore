@@ -28,3 +28,18 @@ Thumbs.db
 # Misc
 compose-up.log
 *.logcompose-up.log
+
+# Generated build files
+backend/target/
+frontend/dist/
+frontend/node_modules/
+
+# Test artifacts
+frontend/test-results/
+frontend/playwright-report/
+
+# Environment and local logs
+.env
+.env.*
+!.env.example
+*.log

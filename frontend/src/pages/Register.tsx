@@ -4,7 +4,7 @@ import { Mail, AlertCircle, User } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
-import { apiRegister, extractMessage } from "@/hooks/useAuth";
+import { apiRegister, extractMessage, useAuth } from "@/hooks/useAuth";
 
 export default function Register() {
   const [fullName, setFullName] = useState("");
@@ -13,18 +13,15 @@ export default function Register() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSubmitting(true);
     try {
-      const data = await apiRegister(fullName, email, password);
-      localStorage.setItem("mockmate_token", data.token);
-      localStorage.setItem(
-        "mockmate_user",
-        JSON.stringify({ id: data.id, email: data.email, fullName: data.fullName, role: "USER" }),
-      );
+      const data = await apiRegister(email, password, fullName);
+      login(data.token, { id: data.id, email: data.email, fullName: data.fullName, role: "USER" });
       navigate("/configure", { replace: true });
     } catch (err) {
       setError(extractMessage(err));

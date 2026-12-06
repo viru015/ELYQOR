@@ -1,13 +1,15 @@
+
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { BarChart3, Clock, TrendingUp, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
-import { apiGetDashboard, extractMessage } from "@/hooks/useAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { apiGetDashboard, extractMessage, useAuth } from "@/hooks/useAuth";
 
 type Period = { period: string; averageScore: number; interviewCount: number };
 
 export default function Dashboard() {
+  const { user, loading } = useAuth();
   const [data, setData] = useState<{
     totalInterviews: number;
     averageScore: number | null;
@@ -17,17 +19,58 @@ export default function Dashboard() {
     recommendedImprovements: string[];
   } | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(true);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+          <p className="text-sm text-slate-600 dark:text-slate-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
   useEffect(() => {
     apiGetDashboard()
       .then((d: any) => setData(d))
       .catch((err) => setError(extractMessage(err)))
-      .finally(() => setLoading(false));
+      .finally(() => setDataLoading(false));
   }, []);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading…</div>;
-  if (error) return <div className="min-h-screen flex items-center justify-center p-4">{error}</div>;
+  if (dataLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+          <p className="text-sm text-slate-600 dark:text-slate-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
+        <div className="max-w-md mx-auto">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/30 dark:bg-red-900/20 dark:text-red-300">
+            {error}
+          </div>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 btn btn-primary"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const empty = !data || data.totalInterviews === 0;
   const avg = data!.averageScore == null ? "—" : data!.averageScore.toFixed(1);
@@ -51,7 +94,6 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
           <StatCard title="Interviews completed" value={data!.totalInterviews} icon={<BarChart3 />} />
           <StatCard title="Average score" value={avg} icon={<TrendingUp />} />
@@ -68,7 +110,6 @@ export default function Dashboard() {
           </Card>
         ) : (
           <>
-            {/* Progress */}
             <Card>
               <CardHeader>
                 <CardTitle>Score progress</CardTitle>
@@ -87,7 +128,6 @@ export default function Dashboard() {
             </Card>
 
             <div className="grid md:grid-cols-3 gap-8">
-              {/* Recent */}
               <Card className="col-span-2 md:col-span-2">
                 <CardHeader>
                   <CardTitle>Recent interviews</CardTitle>
@@ -109,15 +149,9 @@ export default function Dashboard() {
                           <tr key={i.id} className="border-b border-slate-100 dark:border-slate-800/50">
                             <td className="py-3 text-slate-900 dark:text-white">{i.jobRole}</td>
                             <td className="py-3 text-slate-600 dark:text-slate-400">{i.experienceLevel} / {i.difficulty}</td>
-                            <td className="py-3 text-right font-medium">
-                              {i.overallScore == null ? "—" : i.overallScore.toFixed(1)}
-                            </td>
-                            <td className="py-3 text-right text-slate-600 dark:text-slate-400">
-                              {i.answerCount} / {i.questionCount}
-                            </td>
-                            <td className="py-3 text-slate-600 dark:text-slate-400">
-                              {i.completedAt ? new Date(i.completedAt).toLocaleDateString() : "—"}
-                            </td>
+                            <td className="py-3 text-right font-medium">{i.overallScore == null ? "—" : i.overallScore.toFixed(1)}</td>
+                            <td className="py-3 text-right text-slate-600 dark:text-slate-400">{i.answerCount} / {i.questionCount}</td>
+                            <td className="py-3 text-slate-600 dark:text-slate-400">{i.completedAt ? new Date(i.completedAt).toLocaleDateString() : "—"}</td>
                           </tr>
                         ))}
                         {!data!.recentInterviews.length && (
@@ -129,7 +163,6 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
 
-              {/* Weak areas & recommendations */}
               <Card className="md:col-span-1">
                 <CardHeader>
                   <CardTitle>Focus areas</CardTitle>
@@ -181,11 +214,4 @@ function StatCard({ title, value, icon }: { title: string; value: React.ReactNod
       </div>
     </Card>
   );
-}
-
-function CardHeader({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={`mb-4 flex items-center gap-2 ${className ?? ""}`}>{children}</div>;
-}
-function CardTitle({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <h3 className={`text-base font-semibold text-slate-900 dark:text-white ${className ?? ""}`}>{children}</h3>;
 }

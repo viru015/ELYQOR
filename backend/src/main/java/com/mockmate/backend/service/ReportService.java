@@ -54,6 +54,7 @@ public class ReportService {
                     q.getId().toString(),
                     q.getQuestionText(),
                     q.getType(),
+                    q.getOrderIndex(),
                     answer == null ? null : answer.getAnswerText(),
                     answer == null ? null : answer.getAiScore(),
                     answer == null ? null : answer.getAiFeedback(),

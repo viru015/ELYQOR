@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import type { User } from "@/types";
 import { api, extractMessage } from "@/services/api";
 
@@ -14,19 +14,18 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialToken = localStorage.getItem("mockmate_token");
+  const initialUserRaw = localStorage.getItem("mockmate_user");
 
-  useEffect(() => {
-    const t = localStorage.getItem("mockmate_token");
-    const u = localStorage.getItem("mockmate_user");
-    if (t && u) {
-      setToken(t);
-      try { setUser(JSON.parse(u)); } catch { setUser(null); }
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      return initialUserRaw ? JSON.parse(initialUserRaw) : null;
+    } catch {
+      return null;
     }
-    setLoading(false);
-  }, []);
+  });
+  const [token, setToken] = useState<string | null>(initialToken);
+  const [loading] = useState(false);
 
   const login = (t: string, u: User) => {
     setToken(t);

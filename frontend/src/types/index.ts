@@ -82,6 +82,7 @@ export type QuestionReport = {
   questionId: string;
   questionText: string;
   questionType: string;
+  orderIndex: number;
   answerText?: string | null;
   score?: number | null;
   feedback?: string | null;

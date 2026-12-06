@@ -4,7 +4,7 @@ import { Mail, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
-import { apiLogin, extractMessage } from "@/hooks/useAuth";
+import { apiLogin, extractMessage, useAuth } from "@/hooks/useAuth";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -12,6 +12,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,11 +20,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       const data = await apiLogin(email, password);
-      localStorage.setItem("mockmate_token", data.token);
-      localStorage.setItem(
-        "mockmate_user",
-        JSON.stringify({ id: data.id, email: data.email, fullName: data.fullName, role: "USER" }),
-      );
+      login(data.token, { id: data.id, email: data.email, fullName: data.fullName, role: "USER" });
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(extractMessage(err));

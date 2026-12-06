@@ -9,6 +9,7 @@ public class ReportDto {
         private String questionId;
         private String questionText;
         private String questionType;
+        private Integer orderIndex;
         private String answerText;
         private BigDecimal score;
         private String feedback;
@@ -22,13 +23,14 @@ public class ReportDto {
 
         public QuestionReport() {}
 
-        public QuestionReport(String questionId, String questionText, String questionType, String answerText,
-                              BigDecimal score, String feedback, List<String> strengths, List<String> weaknesses,
-                              List<String> missingConcepts, List<String> improvements, String betterExample,
-                              boolean followUp, String createdAt) {
+        public QuestionReport(String questionId, String questionText, String questionType, Integer orderIndex,
+                              String answerText, BigDecimal score, String feedback, List<String> strengths,
+                              List<String> weaknesses, List<String> missingConcepts, List<String> improvements,
+                              String betterExample, boolean followUp, String createdAt) {
             this.questionId = questionId;
             this.questionText = questionText;
             this.questionType = questionType;
+            this.orderIndex = orderIndex;
             this.answerText = answerText;
             this.score = score;
             this.feedback = feedback;
@@ -47,6 +49,8 @@ public class ReportDto {
         public void setQuestionText(String questionText) { this.questionText = questionText; }
         public String getQuestionType() { return questionType; }
         public void setQuestionType(String questionType) { this.questionType = questionType; }
+        public Integer getOrderIndex() { return orderIndex; }
+        public void setOrderIndex(Integer orderIndex) { this.orderIndex = orderIndex; }
         public String getAnswerText() { return answerText; }
         public void setAnswerText(String answerText) { this.answerText = answerText; }
         public BigDecimal getScore() { return score; }

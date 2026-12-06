@@ -52,7 +52,7 @@ export default function InterviewRoom() {
           id: next.questionId,
           questionText: next.questionText,
           questionType: next.questionType,
-          orderIndex: 0,
+          orderIndex: next.orderIndex ?? 0,
           isFollowUp: next.followUp,
         });
       } else {
@@ -84,10 +84,10 @@ export default function InterviewRoom() {
   }, [view, timeLeft, interview]);
 
   useEffect(() => {
-    if (timeLeft === 0 && view === "question") {
+    if (timeLeft === 0 && view === "question" && interview) {
       handleEndInterview();
     }
-  }, [timeLeft, view]);
+  }, [timeLeft, view, interview]);
 
   const mm = Math.floor(timeLeft / 60);
   const ss = timeLeft % 60;
@@ -167,9 +167,9 @@ export default function InterviewRoom() {
             <p className="text-slate-600 dark:text-slate-400 mb-6">
               Your interview has been saved. View your detailed report below.
             </p>
-            <Button asChild onClick={() => navigate(`/report/${id}`)}>
-              View report
-            </Button>
+            <Button onClick={() => (window.location.href = `/report/${id}`)}>
+                  View report
+                </Button>
           </Card>
         )}
 

@@ -58,10 +58,10 @@ export default function Completion() {
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Button asChild onClick={() => navigate(`/report/${id}`)}>
+            <Button onClick={() => navigate(`/report/${id}`)}>
               View detailed report
             </Button>
-            <Button variant="outline" asChild onClick={() => navigate("/dashboard")}>
+            <Button variant="outline" onClick={() => navigate("/dashboard")}>
               Back to dashboard
             </Button>
           </div>

@@ -107,6 +107,7 @@ public class Answer {
     public String getEvaluationError() { return evaluationError; }
     public void setEvaluationError(String evaluationError) { this.evaluationError = evaluationError; }
     public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
     public EvaluationStatus getEvaluationStatusEnum() {

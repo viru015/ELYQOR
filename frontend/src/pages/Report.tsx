@@ -33,7 +33,7 @@ export default function Report() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8 px-4">
       <div className="max-w-4xl mx-auto">
         <div className="mb-6 flex items-center gap-2">
-          <Button variant="outline" size="sm" asChild onClick={() => navigate("/dashboard")}>
+          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
             <ChevronLeft className="mr-2 h-4 w-4" /> Back to dashboard
           </Button>
         </div>
