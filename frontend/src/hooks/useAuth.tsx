@@ -3,10 +3,12 @@ import type {
   AnswerSubmissionResult,
   AuthResponse,
   DashboardResponse,
+  GoogleAuthRequest,
   Interview,
   InterviewReport,
   InterviewStartResult,
   InterviewSummary,
+  OAuthConfigResponse,
   Profile,
   ProfileUpdateRequest,
   User,
@@ -86,6 +88,16 @@ export async function apiLogin(email: string, password: string): Promise<AuthRes
 
 export async function apiRegister(email: string, password: string, fullName: string): Promise<AuthResponse> {
   const res = await api.post<AuthResponse>("/auth/register", { email, password, fullName });
+  return res.data;
+}
+
+export async function apiGetOAuthConfig(): Promise<OAuthConfigResponse> {
+  const res = await api.get<OAuthConfigResponse>("/auth/oauth/config");
+  return res.data;
+}
+
+export async function apiGoogleAuth(payload: GoogleAuthRequest): Promise<AuthResponse> {
+  const res = await api.post<AuthResponse>("/auth/google", payload);
   return res.data;
 }
 

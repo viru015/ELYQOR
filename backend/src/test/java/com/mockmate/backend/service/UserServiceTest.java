@@ -64,4 +64,19 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.register(request))
                 .isInstanceOf(com.mockmate.backend.exception.BusinessException.class);
     }
+
+    @Test
+    void passwordLoginRejectsGoogleOnlyAccountWithoutPasswordHash() {
+        User googleOnly = new User("google@example.com", null, "Google User");
+        googleOnly.setAuthProvider("GOOGLE");
+        when(userRepository.findByEmailIgnoreCase("google@example.com")).thenReturn(Optional.of(googleOnly));
+
+        AuthDto.LoginRequest loginReq = new AuthDto.LoginRequest();
+        loginReq.setEmail("google@example.com");
+        loginReq.setPassword("any-password");
+
+        assertThatThrownBy(() -> userService.login(loginReq))
+                .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class);
+        verify(authenticationManager, never()).authenticate(any());
+    }
 }

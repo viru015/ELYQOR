@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail } from "lucide-react";
+import { GoogleSignInButton, useGoogleOAuthCallback } from "@/components/auth/GoogleSignInButton";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -19,8 +20,15 @@ export default function Login() {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
 
   const redirectTo = (location.state as { from?: string } | null)?.from || "/dashboard";
+
+  useGoogleOAuthCallback({
+    redirectTo,
+    onError: setError,
+    onPendingChange: setGooglePending,
+  });
 
   if (user) {
     return <Navigate to={redirectTo} replace />;
@@ -146,11 +154,25 @@ export default function Login() {
                 </div>
               )}
 
-              <Button type="submit" loading={submitting} className="w-full" size="lg">
+              <Button type="submit" loading={submitting} disabled={googlePending} className="w-full" size="lg">
                 {submitting ? "Signing in..." : "Sign in"}
                 {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </Button>
             </form>
+
+            <div className="my-5 flex items-center gap-3" aria-hidden="true">
+              <div className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-ink-400">or</span>
+              <div className="h-px flex-1 bg-black/10 dark:bg-white/10" />
+            </div>
+
+            <GoogleSignInButton
+              label="Continue with Google"
+              redirectFrom={redirectTo}
+              disabled={submitting}
+              loading={googlePending}
+              onError={setError}
+            />
 
             <p className="mt-6 text-center text-sm text-ink-500 dark:text-slate-400">
               Don&apos;t have an account?{" "}
