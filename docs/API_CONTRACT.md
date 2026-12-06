@@ -646,7 +646,48 @@ Allowed origins: `http://localhost:5173` (development), `http://localhost` (prod
 
 ---
 
-## Commit Information
+## AI Provider Configuration
+
+### Provider Selection
+
+The AI provider is selected via the `AI_PROVIDER` environment variable:
+
+| Provider | `AI_PROVIDER` value | Description |
+|---|---|---|
+| Mock (default) | `mock` | Deterministic template-based provider for development and tests only |
+| NVIDIA Nemotron | `nvidia` | Real NVIDIA Nemotron model via NVIDIA API Catalog |
+| OpenAI-compatible | `openai`, `openai-compatible` | OpenAI-compatible API |
+
+### NVIDIA Nemotron Provider
+
+When `AI_PROVIDER=nvidia`, the following environment variables are required:
+
+| Variable | Description | Example |
+|---|---|---|
+| `NVIDIA_API_KEY` | NVIDIA API key (server-side only) | `nvapi-xxxx` |
+| `NVIDIA_BASE_URL` | NVIDIA API base URL | `https://integrate.api.nvidia.com/v1` |
+| `NVIDIA_MODEL` | Nemotron model identifier | `nvidia/nemotron-4-340b-instruct` |
+| `AI_TIMEOUT_SECONDS` | Request timeout in seconds | `30` |
+| `AI_MAX_RETRIES` | Maximum retry attempts | `3` |
+
+The NVIDIA provider:
+- Uses the NVIDIA API Catalog OpenAI-compatible chat completions endpoint
+- Never exposes API keys to the frontend
+- Never logs API keys or sensitive prompts
+- Implements bounded retries with exponential backoff
+- Handles rate limits (HTTP 429) and quota exhaustion (HTTP 402) distinctly
+- Returns structured JSON responses validated against Pydantic schemas
+
+### Zero-Cost-First Policy
+
+- Mock provider is the default (`AI_PROVIDER=mock`) for development and tests
+- Real AI provider is only used when explicitly configured with valid credentials
+- The application never silently falls back to mock AI when a real provider fails
+- Quota exhaustion returns clear errors, not silent fallbacks
+
+---
+
+## Integration Notes for Frontend (Antigravity)
 
 **Branch:** `feature/hermes-backend`  
 **Commit:** API contract documentation  

@@ -13,6 +13,11 @@ class Settings:
     max_retries: int = int(os.getenv("AI_MAX_RETRIES", "3"))
     internal_key: str = os.getenv("AI_INTERNAL_KEY", "dev-internal-key-change-me")
 
+    # NVIDIA Nemotron provider configuration
+    nvidia_api_key: str = os.getenv("NVIDIA_API_KEY", "")
+    nvidia_base_url: str = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
+    nvidia_model: str = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-4-340b-instruct")
+
     @property
     def is_mock(self) -> bool:
         return self.provider.lower() == "mock"
@@ -20,6 +25,10 @@ class Settings:
     @property
     def is_configured(self) -> bool:
         return bool(self.base_url and self.api_key)
+
+    @property
+    def nvidia_configured(self) -> bool:
+        return bool(self.nvidia_base_url and self.nvidia_api_key)
 
 
 settings = Settings()
