@@ -44,13 +44,15 @@ public class DashboardService {
         int total = interviews.size();
 
         BigDecimal averageScore = BigDecimal.ZERO;
-        if (!interviews.isEmpty()) {
-            double sum = interviews.stream()
-                    .map(Interview::getOverallScore)
-                    .filter(Objects::nonNull)
+        List<BigDecimal> scoredScores = interviews.stream()
+                .map(Interview::getOverallScore)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        if (!scoredScores.isEmpty()) {
+            double sum = scoredScores.stream()
                     .mapToDouble(BigDecimal::doubleValue)
                     .sum();
-            averageScore = BigDecimal.valueOf(sum / interviews.size()).setScale(2, RoundingMode.HALF_UP);
+            averageScore = BigDecimal.valueOf(sum / scoredScores.size()).setScale(2, RoundingMode.HALF_UP);
         }
 
         // Strongest skills: job roles from interviews with score >= 75

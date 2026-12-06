@@ -4,6 +4,20 @@ Uses the NVIDIA API Catalog OpenAI-compatible chat completions endpoint.
 
 All credentials are server-side only: NVIDIA_API_KEY is never sent to the frontend
 and is never logged.
+
+Configuration (environment variables):
+    NVIDIA_API_KEY       - API key (required when AI_PROVIDER=nvidia)
+    NVIDIA_BASE_URL      - API base URL (default: https://integrate.api.nvidia.com/v1)
+    NVIDIA_MODEL         - Model identifier (default: nvidia/nemotron-3.5-super-120b-a12b)
+    NVIDIA_REASONING_EFFORT - Reasoning mode: none, low, high (default: high)
+    NVIDIA_MAX_TOKENS    - Max completion tokens (default: 4096; reasoning tokens count toward this)
+    AI_TIMEOUT_SECONDS   - Request timeout (default: 30)
+    AI_MAX_RETRIES       - Max retry attempts (default: 3)
+
+Confirmed supported by NVIDIA Nemotron 3.5 models (per build.nvidia.com API reference):
+    - response_format: {"type": "json_object"} is supported and recommended for structured output.
+    - reasoning_effort: enum ["none", "low", "high"], default "high".
+    - max_tokens: reasoning tokens count toward this budget.
 """
 
 import json
@@ -42,7 +56,9 @@ class NVIDIAProvider(AIProvider):
         self.client = httpx.AsyncClient(timeout=settings.timeout_seconds)
         self.api_key = settings.nvidia_api_key
         self.base_url = settings.nvidia_base_url.rstrip("/")
-        self.model = settings.nvidia_model or "nvidia/nemotron-4-340b-instruct"
+        self.model = settings.nvidia_model or "nvidia/nemotron-3.5-super-120b-a12b"
+        self.reasoning_effort = settings.nvidia_reasoning_effort
+        self.max_tokens = settings.nvidia_max_tokens
 
     async def _chat(
         self, messages: list[dict[str, str]], temperature: float
@@ -60,16 +76,37 @@ class NVIDIAProvider(AIProvider):
                         "model": self.model,
                         "messages": messages,
                         "temperature": temperature,
+                        "max_tokens": self.max_tokens,
+                        "reasoning_effort": self.reasoning_effort,
                         "response_format": {"type": "json_object"},
                     },
                 )
-                # 429 / 402 = rate limit or quota exhausted: do not retry blindly
+                # 429 / 402 = rate limit or quota exhausted
                 if resp.status_code == 429:
-                    log.warning(
-                        "NVIDIA rate limit exceeded on attempt %s", attempt + 1
-                    )
+                    # Respect Retry-After header if provided; otherwise bounded retry
+                    retry_after = resp.headers.get("Retry-After")
+                    if retry_after is not None:
+                        try:
+                            delay = float(retry_after)
+                        except ValueError:
+                            delay = None
+                        log.warning(
+                            "NVIDIA rate limit exceeded on attempt %s; Retry-After: %s",
+                            attempt + 1,
+                            retry_after,
+                        )
+                    else:
+                        delay = None
+                        log.warning(
+                            "NVIDIA rate limit exceeded on attempt %s (no Retry-After header)",
+                            attempt + 1,
+                        )
                     last_error = RuntimeError("NVIDIA rate limit exceeded")
                     if attempt < settings.max_retries - 1:
+                        if delay is not None and delay > 0:
+                            import asyncio
+
+                            await asyncio.sleep(min(delay, 60.0))
                         continue
                     raise RuntimeError(
                         "NVIDIA API rate limit exceeded after retries"
