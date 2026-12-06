@@ -105,9 +105,14 @@ export default function Dashboard() {
       {/* Cofounder Editorial Welcome Header */}
       <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-6 shadow-card dark:border-white/10 dark:bg-navy-900 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
-            WORKSPACE · {firstName}
-          </p>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-black/10 bg-white p-0.5 dark:border-white/15">
+              <img src="/icon.png" alt="" aria-hidden="true" className="h-full w-full object-contain" />
+            </span>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
+              ELYQOR WORKSPACE · {firstName}
+            </p>
+          </div>
           <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
             Dashboard
           </h1>
