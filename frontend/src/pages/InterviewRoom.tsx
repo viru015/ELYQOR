@@ -216,9 +216,16 @@ export default function InterviewRoom() {
 
     try {
       const result = await apiSubmitAnswer(id, question.id, answerText);
+      const evalFailedMidSession =
+        result.answer.evaluationStatus === "FAILED" &&
+        !result.nextQuestion &&
+        !result.interviewCompleted &&
+        answeredItems.length + 1 < interview.maxQuestions;
       setEvaluation(result.answer);
       setNextQuestion(result.nextQuestion);
-      setInterviewCompleted(Boolean(result.interviewCompleted || !result.nextQuestion));
+      setInterviewCompleted(
+        Boolean(result.interviewCompleted || (!result.nextQuestion && !evalFailedMidSession)),
+      );
       setAnsweredItems((prev) => [
         ...prev,
         {
@@ -247,18 +254,48 @@ export default function InterviewRoom() {
     submitAnswer();
   };
 
-  const handleContinue = () => {
-    if (interviewCompleted || !nextQuestion) {
+  const handleContinue = async () => {
+    if (interviewCompleted) {
       navigate(`/completion/${id}`, { replace: true });
       return;
     }
-    setQuestion(nextQuestion);
-    setNextQuestion(null);
-    setEvaluation(null);
-    setAnswerText("");
-    setValidationError("");
-    setError("");
-    setView("question");
+    if (nextQuestion) {
+      setQuestion(nextQuestion);
+      setNextQuestion(null);
+      setEvaluation(null);
+      setAnswerText("");
+      setValidationError("");
+      setError("");
+      setView("question");
+      return;
+    }
+    if (!id) return;
+    try {
+      const report = await apiGetReport(id);
+      const answeredIds = new Set(answeredItems.map((item) => item.questionId));
+      const nextUnanswered = (report.questions || []).find(
+        (q) => !q.answerText && !answeredIds.has(q.questionId),
+      );
+      if (nextUnanswered) {
+        setQuestion({
+          id: nextUnanswered.questionId,
+          questionText: nextUnanswered.questionText,
+          questionType: nextUnanswered.questionType,
+          orderIndex: nextUnanswered.orderIndex ?? answeredItems.length + 1,
+          followUp: nextUnanswered.followUp,
+        });
+        setNextQuestion(null);
+        setEvaluation(null);
+        setAnswerText("");
+        setValidationError("");
+        setError("");
+        setView("question");
+        return;
+      }
+    } catch {
+      // Fall through to completion if session report recovery fails
+    }
+    navigate(`/completion/${id}`, { replace: true });
   };
 
   const mm = Math.floor(timeLeft / 60);
@@ -460,7 +497,7 @@ export default function InterviewRoom() {
                       Question {question?.orderIndex ?? answeredItems.length} Assessment
                     </h2>
                   </div>
-                  {evaluation.followUpRecommended && nextQuestion && (
+                  {isQuestionFollowUp(nextQuestion) && (
                     <Badge variant="primary">Follow-up queued</Badge>
                   )}
                 </div>
@@ -505,7 +542,7 @@ export default function InterviewRoom() {
                   <Button onClick={handleContinue} size="lg" className="w-full sm:w-auto">
                     {interviewCompleted
                       ? "View completion summary"
-                      : isQuestionFollowUp(nextQuestion) || evaluation.followUpRecommended
+                      : isQuestionFollowUp(nextQuestion)
                         ? "Answer follow-up"
                         : "Next question"}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />

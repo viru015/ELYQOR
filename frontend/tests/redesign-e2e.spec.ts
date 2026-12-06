@@ -34,7 +34,7 @@ function attachNetworkAndConsoleGuards(page: Page) {
 
 test.describe("MockMate Redesign Full Integration, Themes & Responsive Verification", () => {
   test("all authenticated pages work end-to-end with zero console or HTTP errors", async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
     ensureDir(SCREENSHOT_DIR);
     const guards = attachNetworkAndConsoleGuards(page);
 
@@ -78,9 +78,10 @@ test.describe("MockMate Redesign Full Integration, Themes & Responsive Verificat
     // 4. Interview Config (verify pre-filled from profile)
     await page.goto("/configure", { waitUntil: "networkidle" });
     await expect(page.locator('input[id="jobRole"]')).toHaveValue("Backend Engineer");
+    await page.getByRole("button", { name: "3", exact: true }).click();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "04-configure-desktop.png"), fullPage: true });
     await page.click("button:has-text('Start interview')");
-    await page.waitForURL(/\/interview\//, { timeout: 20000 });
+    await page.waitForURL(/\/interview\//, { timeout: 90000 });
 
     // 5. Interview Room & Answer Submission + Evaluation
     await expect(page.locator("textarea")).toBeVisible({ timeout: 15000 });
@@ -91,7 +92,7 @@ test.describe("MockMate Redesign Full Integration, Themes & Responsive Verificat
       "I architected a distributed order-processing service in Java and Spring Boot backed by PostgreSQL with idempotency keys, reducing duplicate charges to zero and keeping p99 latency under 120ms.",
     );
     await page.click("button:has-text('Submit answer')");
-    await expect(page.locator("text=Evaluation Feedback")).toBeVisible({ timeout: 20000 });
+    await expect(page.locator("text=Evaluation Feedback")).toBeVisible({ timeout: 90000 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "06-interview-evaluation.png"), fullPage: true });
 
     // Complete interview

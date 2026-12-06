@@ -115,12 +115,13 @@ export default function InterviewConfig() {
         if (p.difficulty && DIFFICULTIES.some((d) => d.value === p.difficulty) && !prefill?.prefillDifficulty) {
           setDifficulty(p.difficulty);
         }
-        const savedFocus =
+        const rawFocus =
           p.preferences && typeof p.preferences.interviewFocus === "string"
             ? p.preferences.interviewFocus
             : null;
-        if (savedFocus && CATEGORIES.some((c) => c.value === savedFocus) && !prefill?.prefillFocus) {
-          setInterviewCategory(savedFocus);
+        const normalizedFocus = rawFocus === "architecture" ? "technical" : rawFocus;
+        if (normalizedFocus && CATEGORIES.some((c) => c.value === normalizedFocus) && !prefill?.prefillFocus) {
+          setInterviewCategory(normalizedFocus);
         }
         if (Array.isArray(p.skills)) {
           setProfileSkills(p.skills);

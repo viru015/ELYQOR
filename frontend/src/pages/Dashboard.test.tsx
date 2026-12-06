@@ -121,6 +121,37 @@ describe("Dashboard", () => {
     expect(screen.getByText(/Distributed Systems Engineer \(Medium\)/i)).toBeInTheDocument();
   });
 
+  it("hides numeric 0.0 Needs Work badge when user has active interviews but 0 completed", async () => {
+    mocks.apiGetDashboard.mockResolvedValue({
+      totalInterviews: 0,
+      averageScore: 0,
+      recentInterviews: [],
+      progressOverTime: [],
+      weakSkillAreas: [],
+      recommendedImprovements: [],
+    });
+    mocks.apiListInterviews.mockResolvedValue([
+      {
+        id: "iv-active",
+        jobRole: "Backend Engineer",
+        experienceLevel: "Mid",
+        difficulty: "Medium",
+        status: "ACTIVE",
+        overallScore: null,
+        createdAt: "2026-12-06T09:00:00Z",
+        questionCount: 3,
+        answerCount: 0,
+      },
+    ]);
+    mocks.apiGetProfile.mockResolvedValue({ skills: [], preferences: {} });
+
+    renderDashboard();
+
+    await screen.findByText("Continue your Backend Engineer session");
+    expect(screen.queryByText("Needs Work")).not.toBeInTheDocument();
+    expect(screen.getByText("Complete a session to see score")).toBeInTheDocument();
+  });
+
   it("renders error banner with retry when dashboard API fails", async () => {
     mocks.apiGetDashboard.mockRejectedValue({
       response: { data: { message: "Dashboard service temporarily unreachable" } },
