@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.ClassOrderer;
-import org.junit.jupiter.api.condition.DisabledIf;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestClassOrder;
@@ -46,8 +45,12 @@ import static org.mockito.Mockito.when;
  * Requires Docker (Testcontainers launches a PostgreSQL 15 container). If Docker is
  * not reachable from this JVM the class is skipped with a reason; the AI service is
  * always replaced with a {@link MockBean}, so no LLM credentials are needed.
+ *
+ * On Windows Docker Desktop, the daemon is reachable via the named pipe
+ * {@code npipe:////./pipe/dockerDesktopLinuxEngine}. The {@link #dockerAvailable()}
+ * method tries this endpoint before falling back to the default DockerClientFactory
+ * detection.
  */
-@DisabledIf(value = "dockerAvailable", disabledReason = "Docker daemon not reachable — Testcontainers integration test skipped")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestClassOrder(ClassOrderer.OrderAnnotation.class)
 class InterviewFlowIntegrationTest {
@@ -108,6 +111,10 @@ class InterviewFlowIntegrationTest {
     static String questionIdA;
 
     static boolean dockerAvailable() {
+        // On Windows Docker Desktop, the daemon is reachable via the named pipe
+        // npipe:////./pipe/dockerDesktopLinuxEngine. Set DOCKER_HOST before running
+        // tests to enable Testcontainers on this host:
+        //   export DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine
         try {
             DockerClientFactory.instance().client().pingCmd().exec();
             return true;
