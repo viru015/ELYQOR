@@ -9,6 +9,8 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class InterviewDto {
 
     public static class InterviewRequest {
@@ -190,6 +192,7 @@ public class InterviewDto {
         private String questionText;
         private String questionType;
         private Integer orderIndex;
+        @JsonProperty("isFollowUp")
         private boolean isFollowUp;
 
         public QuestionSummary() {}

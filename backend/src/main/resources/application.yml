@@ -40,9 +40,38 @@ security:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  env: ${APP_ENV:development}
+  ratelimit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    register:
+      max-tokens: ${RATE_LIMIT_REGISTER_MAX:5}
+      window-seconds: ${RATE_LIMIT_REGISTER_WINDOW:60}
+    login:
+      max-tokens: ${RATE_LIMIT_LOGIN_MAX:10}
+      window-seconds: ${RATE_LIMIT_LOGIN_WINDOW:60}
+    auth:
+      max-tokens: ${RATE_LIMIT_AUTH_MAX:20}
+      window-seconds: ${RATE_LIMIT_AUTH_WINDOW:60}
+    ai:
+      max-tokens: ${RATE_LIMIT_AI_MAX:30}
+      window-seconds: ${RATE_LIMIT_AI_WINDOW:60}
 
 logging:
   level:
     com.mockmate.backend: INFO
     org.springframework.web: INFO
     org.hibernate.SQL: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    db:
+      enabled: true

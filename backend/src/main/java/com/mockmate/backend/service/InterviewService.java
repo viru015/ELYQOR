@@ -224,12 +224,8 @@ public class InterviewService {
     /* ---------------------------------------------------------------- private */
 
     private Question decideNextQuestion(Interview interview, Question current, Answer answer) {
-        long totalQuestions = questionRepository.countByInterviewId(interview.getId());
-        if (totalQuestions >= interview.getMaxQuestions()) {
-            return null;
-        }
-
         if (Boolean.TRUE.equals(answer.isFollowUpRecommended())) {
+            long totalQuestions = questionRepository.countByInterviewId(interview.getId());
             long followUpCount = questionRepository.findByInterviewIdOrderByOrderIndexAsc(interview.getId()).stream()
                     .filter(q -> q.getParentQuestion() != null).count();
             if (followUpCount < 5 && totalQuestions < interview.getMaxQuestions()) {

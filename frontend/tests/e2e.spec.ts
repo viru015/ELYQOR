@@ -48,46 +48,52 @@ test.describe("MockMate E2E", () => {
     await page.waitForURL(/\/interview\//, { timeout: 20000 });
     await expect(page.locator("p")).toContainText(/proud|project/i, { timeout: 15000 });
 
-    // Submit answer
-    await page.fill(
-      "textarea",
-      "I built a real-time chat application using React and Spring Boot. My role was full-stack developer.",
-      { timeout: 10000 }
-    );
-    await page.click("button:has-text('Submit answer')", { timeout: 10000 });
+    // Submit answers in a loop until interview completes (max 12 iterations)
+    let answerCount = 0;
+    const maxAttempts = 12;
 
-    // Wait for either evaluation feedback (feedback view) or "Interview complete" (completed view)
-    await page.waitForFunction(() => {
-      const h2s = document.querySelectorAll("h2");
-      const pTags = document.querySelectorAll("p");
-      const hasFeedback = Array.from(pTags).some(p => /Strengths|Weaknesses|score/.test(p.textContent || ""));
-      const hasCompleted = Array.from(h2s).some(h => h.textContent.includes("Interview complete"));
-      return hasFeedback || hasCompleted;
-    }, { timeout: 20000 });
+    while (answerCount < maxAttempts) {
+      // Check if we're on the completed view
+      const completed = await page.locator("h2:has-text('Interview complete')").isVisible({ timeout: 2000 });
+      if (completed) break;
 
-    const isCompleted = await page.locator("h2:has-text('Interview complete')").isVisible({ timeout: 5000 });
-    if (isCompleted) {
-      // Navigate directly to report page by extracting interview ID from URL
-      const currentUrl = page.url();
-      const match = currentUrl.match(/\/interview\/([^/]+)/);
-      if (match) {
-        const interviewId = match[1];
-        await page.goto(`/report/${interviewId}`, { waitUntil: "networkidle" });
-      }
-    } else {
-      // Feedback view - click next question
-      await page.click("button:has-text('Next question'), button:has-text('Answer follow-up')", { timeout: 10000 });
-      await page.waitForTimeout(2000);
-      const completedAfterNext = await page.locator("h2:has-text('Interview complete')").isVisible({ timeout: 5000 });
-      if (completedAfterNext) {
-        const currentUrl = page.url();
-        const match = currentUrl.match(/\/interview\/([^/]+)/);
-        if (match) {
-          const interviewId = match[1];
-          await page.goto(`/report/${interviewId}`, { waitUntil: "networkidle" });
+      // Check if we're on the feedback view
+      const feedbackVisible = await page.locator("text=/\\d+\\.\\d+\\/100/").isVisible({ timeout: 2000 });
+      if (feedbackVisible) {
+        // Click next question / answer follow-up
+        const nextBtn = page.locator("button:has-text('Next question'), button:has-text('Answer follow-up')");
+        if (await nextBtn.isVisible({ timeout: 2000 })) {
+          await nextBtn.click({ timeout: 10000 });
+          await page.waitForTimeout(2000);
+          answerCount++;
+          continue;
         }
       }
+
+      // We're on the question view - submit an answer
+      const textarea = page.locator("textarea");
+      if (await textarea.isVisible({ timeout: 2000 })) {
+        await textarea.fill(
+          "I built a real-time chat application using React and Spring Boot. My role was full-stack developer.",
+          { timeout: 10000 }
+        );
+        await page.click("button:has-text('Submit answer')", { timeout: 10000 });
+        await page.waitForTimeout(3000);
+        answerCount++;
+        continue;
+      }
+
+      break;
     }
+
+    // Navigate to report page
+    const currentUrl = page.url();
+    const match = currentUrl.match(/\/interview\/([^/]+)/);
+    if (match) {
+      const interviewId = match[1];
+      await page.goto(`/report/${interviewId}`, { waitUntil: "networkidle" });
+    }
+
     await expect(page.locator("h2")).toContainText("Interview report", { timeout: 10000 });
 
     // View dashboard
