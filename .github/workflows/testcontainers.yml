@@ -1,0 +1,62 @@
+name: Testcontainers Integration Tests
+
+on:
+  push:
+    branches: [integration/cofounder-release, hermes/backend-qa]
+  pull_request:
+    branches: [integration/cofounder-release]
+
+jobs:
+  testcontainers:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: mockmate
+          POSTGRES_PASSWORD: mockmate
+          POSTGRES_DB: mockmate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mockmate -d mockmate"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: Cache Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Run backend tests with Testcontainers
+        run: |
+          cd backend
+          ./mvnw test -Dtest=InterviewFlowIntegrationTest -DfailIfNoTests=false
+        env:
+          DATASOURCE_URL: jdbc:postgresql://localhost:5432/mockmate
+          DATASOURCE_USERNAME: mockmate
+          DATASOURCE_PASSWORD: mockmate
+          AI_SERVICE_URL: http://localhost:8001
+          AI_INTERNAL_KEY: dev-internal-key-change-me
+          JWT_SECRET: test-secret-key-that-is-at-least-256-bits-long-for-testing
+          JWT_EXPIRATION_SECONDS: 3600
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports/
