@@ -1,6 +1,6 @@
-# MockMate Production Configuration Guide
+# Elyqor Production Configuration Guide
 
-This document describes production deployment configuration for MockMate.
+This document describes production deployment configuration for Elyqor.
 **No secrets or API keys are included in this file.**
 
 ## 1. Environment Variables
@@ -28,7 +28,7 @@ This document describes production deployment configuration for MockMate.
 
 | Variable | Description | Default | Production Requirement |
 |---|---|---|---|
-| `AI_PROVIDER` | AI provider: `mock`, `nvidia`, `openai` | `mock` | **Required** - set to `nvidia` for production |
+| `AI_PROVIDER` | AI provider: `mock`, `nvidia`, `openai-compatible` | `mock` | **Required** - set to `nvidia` for production |
 | `AI_API_KEY` | Generic AI API key | `` | Required if using openai-compatible |
 | `AI_BASE_URL` | Generic AI base URL | `` | Required if using openai-compatible |
 | `AI_TIMEOUT_SECONDS` | Request timeout | `30` | Optional |
@@ -46,7 +46,7 @@ This document describes production deployment configuration for MockMate.
 |---|---|---|---|
 | `VOICE_PROVIDER` | Voice provider | `gemini-live` | Optional |
 | `VOICE_ALLOW_LOCAL_FALLBACK` | Allow local fallback | `false` | Optional |
-| `GEMINI_LIVE_API_KEY` | Gemini API key | `` | **Required** for voice functionality |
+| `GEMINI_API_KEY` | Gemini API key | `` | **Required** for voice functionality |
 | `GEMINI_LIVE_WS_URL` | Gemini Live WebSocket URL | `wss://generativelanguage.googleapis.com/...` | Optional |
 | `GEMINI_LIVE_MODEL` | Gemini Live model | `gemini-2.5-flash-native-audio-preview-12-2025` | **Do not change** |
 | `GEMINI_LIVE_VOICE` | Default voice | `Aoede` | Optional |
@@ -63,7 +63,7 @@ This document describes production deployment configuration for MockMate.
 - [ ] Change `JWT_SECRET` from the default base64 value to a strong, randomly generated secret (min 256 bits)
 - [ ] Change `AI_INTERNAL_KEY` from `dev-internal-key-change-me` to a strong random value
 - [ ] Change `NVIDIA_API_KEY` from empty to a valid NVIDIA API key
-- [ ] Change `GEMINI_LIVE_API_KEY` from empty to a valid Gemini API key
+- [ ] Configure `GEMINI_API_KEY` if using voice interviews
 - [ ] Set `CORS_ALLOWED_ORIGINS` to your production frontend domain only
 - [ ] Set `APP_ENV=production`
 - [ ] Ensure `management.endpoint.health.show-details=never` (already configured)
@@ -81,6 +81,7 @@ Flyway manages schema versioning. Migrations are located at:
 - `V2__voice_interview_support.sql` - Voice sessions and transcripts
 - `V3__add_criteria_json_to_answers.sql` - Structured evaluation criteria
 - `V4__add_performance_indexes.sql` - Dashboard and reporting indexes
+- `V5__google_auth_support.sql` - Google OAuth user columns (auth_provider, google_sub, email_verified)
 
 ### Indexes
 The following indexes support query performance:

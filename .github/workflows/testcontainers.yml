@@ -2,9 +2,9 @@ name: Testcontainers Integration Tests
 
 on:
   push:
-    branches: [integration/cofounder-release, hermes/backend-qa]
+    branches: [integration/cofounder-release, hermes/backend-qa, hermes/elyqor-branding-integration]
   pull_request:
-    branches: [integration/cofounder-release]
+    branches: [integration/cofounder-release, hermes/elyqor-branding-integration]
 
 jobs:
   testcontainers:
@@ -44,7 +44,7 @@ jobs:
       - name: Run backend tests with Testcontainers
         run: |
           cd backend
-          ./mvnw test -Dtest=InterviewFlowIntegrationTest -DfailIfNoTests=false
+          mvn test -Dtest=InterviewFlowIntegrationTest -DfailIfNoTests=false
         env:
           DATASOURCE_URL: jdbc:postgresql://localhost:5432/mockmate
           DATASOURCE_USERNAME: mockmate

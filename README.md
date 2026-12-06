@@ -77,7 +77,7 @@ elyqor/
 
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/viru015/ELYQOR.git
 cd elyqor
 
 # Copy environment template (do NOT commit .env)
@@ -102,7 +102,7 @@ The first build downloads dependencies and may take several minutes. Flyway migr
 
 ```bash
 cd backend
-./mvnw spring-boot:run   # or: mvn spring-boot:run
+mvn spring-boot:run   # or: mvn spring-boot:run
 ```
 
 **AI service** (Python 3.11+):
