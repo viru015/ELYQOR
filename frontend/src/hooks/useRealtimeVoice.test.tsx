@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useRealtimeVoice } from "@/hooks/useRealtimeVoice";
 import type { VoiceSessionResponse } from "@/types";
@@ -31,34 +31,154 @@ const SAMPLE_SESSION: VoiceSessionResponse = {
   openingPrompt: "Greet candidate and ask Question 1.",
 };
 
-describe("useRealtimeVoice (mocked WebSocket bridge)", () => {
+type FakeSocketInstance = {
+  url: string;
+  readyState: number;
+  onmessage: ((ev: MessageEvent) => void) | null;
+  onerror: (() => void) | null;
+  onclose: ((ev: CloseEvent) => void) | null;
+  send: ReturnType<typeof vi.fn>;
+  close: ReturnType<typeof vi.fn>;
+};
+
+describe("useRealtimeVoice startup lifecycle & WebSocket bridge", () => {
+  let sockets: FakeSocketInstance[];
+
   beforeEach(() => {
     vi.clearAllMocks();
+    sockets = [];
     mocks.apiSaveVoiceTranscripts.mockResolvedValue([]);
+
+    class FakeWebSocket {
+      static OPEN = 1;
+      url: string;
+      readyState = 1;
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      onerror: (() => void) | null = null;
+      onclose: ((ev: CloseEvent) => void) | null = null;
+      send = vi.fn();
+      close = vi.fn(() => {
+        this.readyState = 3;
+      });
+      constructor(url: string) {
+        this.url = url;
+        sockets.push(this);
+      }
+    }
+    vi.stubGlobal("WebSocket", FakeWebSocket);
   });
 
-  it("handles microphone permission denial gracefully", async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("defers microphone capture until WebSocket ready arrives, and handles mic denial cleanly", async () => {
+    const getUserMedia = vi.fn().mockRejectedValue(new DOMException("Permission denied", "NotAllowedError"));
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
-      value: {
-        getUserMedia: vi.fn().mockRejectedValue(new DOMException("Permission denied", "NotAllowedError")),
-      },
+      value: { getUserMedia },
     });
 
     const { result } = renderHook(() => useRealtimeVoice({ interviewId: "iv-1", authToken: "jwt" }));
 
-    let connected = true;
+    let initiated = false;
     await act(async () => {
-      connected = await result.current.connect(SAMPLE_SESSION);
+      initiated = await result.current.connect(SAMPLE_SESSION);
     });
 
-    expect(connected).toBe(false);
+    expect(initiated).toBe(true);
+    expect(result.current.connectionState).toBe("connecting");
+    // Microphone must NOT be captured before server sends 'ready' (Gemini setupComplete)
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    await act(async () => {
+      sockets[0]!.onmessage?.({
+        data: JSON.stringify({
+          type: "ready",
+          provider: "gemini-live",
+          model: "gemini-2.5-flash-native-audio-preview-12-2025",
+          voice: "Aoede",
+        }),
+      } as MessageEvent);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(result.current.micPermission).toBe("denied");
     expect(result.current.connectionState).toBe("error");
     expect(result.current.error).toContain("Microphone access was denied");
+    expect(sockets[0]!.close).toHaveBeenCalled();
   });
 
-  it("connects bridge WebSocket, handles Gemini/self-hosted transcript & quota events, supports mute, and cleans up", async () => {
+  it("fails fast on WebSocket errors, auth failures, premature close, and setup timeouts", async () => {
+    vi.useFakeTimers();
+    const getUserMedia = vi.fn();
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia },
+    });
+
+    // 1. Setup timeout before ready
+    const { result } = renderHook(() =>
+      useRealtimeVoice({ interviewId: "iv-1", authToken: "jwt", connectTimeoutMs: 100 }),
+    );
+    await act(async () => {
+      await result.current.connect(SAMPLE_SESSION);
+    });
+    expect(result.current.connectionState).toBe("connecting");
+
+    act(() => {
+      vi.advanceTimersByTime(110);
+    });
+    expect(result.current.connectionState).toBe("error");
+    expect(result.current.error).toContain("Timed out waiting for Gemini Live session initialization");
+    expect(getUserMedia).not.toHaveBeenCalled();
+
+    // 2. Backend error frame (e.g. AUTH_FAILED or GEMINI_SETUP_FAILED)
+    await act(async () => {
+      await result.current.connect(SAMPLE_SESSION, true);
+    });
+    expect(result.current.connectionState).toBe("reconnecting");
+
+    act(() => {
+      sockets[1]!.onmessage?.({
+        data: JSON.stringify({
+          type: "error",
+          code: "AUTH_FAILED",
+          message: "Authentication token is invalid or expired.",
+          quotaExceeded: false,
+        }),
+      } as MessageEvent);
+    });
+    expect(result.current.connectionState).toBe("error");
+    expect(result.current.error).toContain("Authentication token is invalid or expired.");
+    expect(sockets[1]!.close).toHaveBeenCalled();
+
+    // 3. Premature WebSocket close before ready
+    await act(async () => {
+      await result.current.connect(SAMPLE_SESSION, true);
+    });
+    act(() => {
+      sockets[2]!.onclose?.({ code: 1008, reason: "Policy violation" } as CloseEvent);
+    });
+    expect(result.current.connectionState).toBe("error");
+    expect(result.current.error).toContain("closed before initialization completed");
+
+    // 4. WebSocket network error
+    await act(async () => {
+      await result.current.connect(SAMPLE_SESSION, true);
+    });
+    act(() => {
+      sockets[3]!.onerror?.();
+    });
+    expect(result.current.connectionState).toBe("error");
+    expect(result.current.error).toContain("WebSocket connection failed");
+    expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it("completes startup after ready, processes transcripts/mute, deduplicates connects, and cleans up", async () => {
     const trackStop = vi.fn();
     const fakeTrack = { enabled: true, stop: trackStop } as unknown as MediaStreamTrack;
     const fakeStream = { getAudioTracks: () => [fakeTrack], getTracks: () => [fakeTrack] } as unknown as MediaStream;
@@ -70,37 +190,15 @@ describe("useRealtimeVoice (mocked WebSocket bridge)", () => {
       },
     });
 
-    const socketHolder: { current: { send: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn>; onmessage?: (ev: MessageEvent) => void } | null } = {
-      current: null,
-    };
-
-    class FakeWebSocket {
-      static OPEN = 1;
-      readyState = 1;
-      onmessage: ((ev: MessageEvent) => void) | null = null;
-      onerror: (() => void) | null = null;
-      onclose: (() => void) | null = null;
-      send = vi.fn();
-      close = vi.fn();
-      constructor() {
-        socketHolder.current = this as unknown as typeof socketHolder.current;
-      }
-    }
-
-    vi.stubGlobal("WebSocket", FakeWebSocket);
-
     const { result } = renderHook(() => useRealtimeVoice({ interviewId: "iv-1", authToken: "jwt" }));
 
-    let connected = false;
     await act(async () => {
-      connected = await result.current.connect(SAMPLE_SESSION);
+      await result.current.connect(SAMPLE_SESSION);
     });
+    expect(sockets[0]!.url).toContain("/ws/voice/iv-1/sess-1?token=jwt");
 
-    expect(connected).toBe(true);
-    expect(result.current.micPermission).toBe("granted");
-
-    act(() => {
-      socketHolder.current?.onmessage?.({
+    await act(async () => {
+      sockets[0]!.onmessage?.({
         data: JSON.stringify({
           type: "ready",
           provider: "gemini-live",
@@ -108,11 +206,15 @@ describe("useRealtimeVoice (mocked WebSocket bridge)", () => {
           voice: "Aoede",
         }),
       } as MessageEvent);
+      await Promise.resolve();
+      await Promise.resolve();
     });
+
     expect(result.current.connectionState).toBe("connected");
+    expect(result.current.micPermission).toBe("granted");
 
     act(() => {
-      socketHolder.current?.onmessage?.({
+      sockets[0]!.onmessage?.({
         data: JSON.stringify({
           type: "transcript",
           speaker: "AI",
@@ -127,7 +229,7 @@ describe("useRealtimeVoice (mocked WebSocket bridge)", () => {
     expect(result.current.transcript).toHaveLength(1);
 
     act(() => {
-      socketHolder.current?.onmessage?.({
+      sockets[0]!.onmessage?.({
         data: JSON.stringify({
           type: "transcript",
           speaker: "CANDIDATE",
@@ -145,12 +247,30 @@ describe("useRealtimeVoice (mocked WebSocket bridge)", () => {
     });
     expect(result.current.isMuted).toBe(true);
     expect(fakeTrack.enabled).toBe(false);
-    expect(socketHolder.current?.send).toHaveBeenCalledWith(expect.stringContaining("end_of_turn"));
+    expect(sockets[0]!.send).toHaveBeenCalledWith(expect.stringContaining("end_of_turn"));
+
+    // Reconnect should clean up previous socket & stream before opening socket 1
+    await act(async () => {
+      await result.current.connect(SAMPLE_SESSION, true);
+    });
+    expect(sockets[0]!.close).toHaveBeenCalled();
+    expect(trackStop).toHaveBeenCalled();
+    expect(result.current.connectionState).toBe("reconnecting");
+
+    await act(async () => {
+      sockets[1]!.onmessage?.({
+        data: JSON.stringify({ type: "ready", provider: "gemini-live" }),
+      } as MessageEvent);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.connectionState).toBe("connected");
 
     await act(async () => {
       await result.current.disconnect();
     });
-    expect(trackStop).toHaveBeenCalled();
-    expect(socketHolder.current?.close).toHaveBeenCalled();
+
+    expect(sockets[1]!.close).toHaveBeenCalled();
+    expect(result.current.connectionState).toBe("disconnected");
   });
 });

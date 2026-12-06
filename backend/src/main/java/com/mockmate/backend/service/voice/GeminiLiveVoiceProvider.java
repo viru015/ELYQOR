@@ -12,15 +12,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
@@ -187,6 +188,13 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
         }
     }
 
+    private static final ScheduledExecutorService TIMEOUT_SCHEDULER =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "gemini-live-timeout");
+                t.setDaemon(true);
+                return t;
+            });
+
     @Override
     public VoiceBridgeHandle openBridge(
             VoiceSession session,
@@ -205,20 +213,29 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
                 .build();
 
         String uri = wsBaseUrl + (wsBaseUrl.contains("?") ? "&" : "?") + "key=" + apiKey;
-        GeminiSocketBridge bridge = new GeminiSocketBridge(model, voice, instructions, openingPrompt, listener);
+        GeminiSocketBridge bridge = createBridge(model, voice, instructions, openingPrompt, listener);
+        bridge.scheduleSetupTimeout(timeoutSeconds * 1000L);
+
         CompletableFuture<WebSocket> future = httpClient.newWebSocketBuilder()
                 .buildAsync(URI.create(uri), bridge);
 
         future.whenComplete((ws, err) -> {
             if (err != null) {
                 log.warn("Gemini Live WebSocket connection failed: {}", err.getMessage());
-                boolean quota = err.getMessage() != null && (err.getMessage().contains("429") || err.getMessage().toLowerCase().contains("quota"));
-                listener.onError(quota ? "QUOTA_EXCEEDED" : "GEMINI_CONNECT_FAILED",
-                        "Failed to connect to Gemini Live API: " + err.getMessage(), quota);
+                bridge.failBeforeOpen(err);
             }
         });
 
         return bridge;
+    }
+
+    GeminiSocketBridge createBridge(
+            String model,
+            String voice,
+            String instructions,
+            String openingPrompt,
+            VoiceBridgeListener listener) {
+        return new GeminiSocketBridge(model, voice, instructions, openingPrompt, listener);
     }
 
     private static class QuotaException extends AiServiceException {
@@ -227,18 +244,21 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
         }
     }
 
-    private class GeminiSocketBridge implements WebSocket.Listener, VoiceBridgeHandle {
+    class GeminiSocketBridge implements WebSocket.Listener, VoiceBridgeHandle {
         private final String model;
         private final String voice;
         private final String instructions;
         private final String openingPrompt;
         private final VoiceBridgeListener listener;
         private final StringBuilder textBuffer = new StringBuilder();
+        private final ByteArrayOutputStream binaryBuffer = new ByteArrayOutputStream();
         private final StringBuilder aiTurnTranscript = new StringBuilder();
         private final StringBuilder candidateTurnTranscript = new StringBuilder();
         private final AtomicBoolean closed = new AtomicBoolean(false);
         private final AtomicBoolean setupDone = new AtomicBoolean(false);
+        private final AtomicBoolean errorEmitted = new AtomicBoolean(false);
         private volatile WebSocket webSocket;
+        private volatile ScheduledFuture<?> setupTimeoutFuture;
 
         GeminiSocketBridge(String model, String voice, String instructions, String openingPrompt, VoiceBridgeListener listener) {
             this.model = model;
@@ -246,6 +266,54 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
             this.instructions = instructions;
             this.openingPrompt = openingPrompt;
             this.listener = listener;
+        }
+
+        void scheduleSetupTimeout(long timeoutMillis) {
+            if (timeoutMillis <= 0) return;
+            cancelSetupTimeout();
+            this.setupTimeoutFuture = TIMEOUT_SCHEDULER.schedule(() -> {
+                if (!setupDone.get() && closed.compareAndSet(false, true)) {
+                    log.warn("Gemini Live setup timed out after {} ms for model {}", timeoutMillis, model);
+                    abortWebSocket();
+                    emitErrorOnce("GEMINI_SETUP_TIMEOUT",
+                            "Timed out waiting for Gemini Live session initialization. Please retry.",
+                            false);
+                }
+            }, timeoutMillis, TimeUnit.MILLISECONDS);
+        }
+
+        void failBeforeOpen(Throwable err) {
+            cancelSetupTimeout();
+            if (closed.compareAndSet(false, true)) {
+                String msg = err != null && err.getMessage() != null ? err.getMessage() : "Unknown connection failure";
+                boolean quota = msg.contains("429") || msg.toLowerCase().contains("quota");
+                emitErrorOnce(quota ? "QUOTA_EXCEEDED" : "GEMINI_CONNECT_FAILED",
+                        "Failed to connect to Gemini Live API: " + msg, quota);
+            }
+        }
+
+        private void cancelSetupTimeout() {
+            ScheduledFuture<?> f = this.setupTimeoutFuture;
+            if (f != null) {
+                f.cancel(false);
+                this.setupTimeoutFuture = null;
+            }
+        }
+
+        private void emitErrorOnce(String code, String message, boolean quota) {
+            if (errorEmitted.compareAndSet(false, true)) {
+                listener.onError(code, message, quota);
+            }
+        }
+
+        private void abortWebSocket() {
+            WebSocket ws = this.webSocket;
+            if (ws != null) {
+                try {
+                    ws.abort();
+                } catch (Exception ignored) {
+                }
+            }
         }
 
         @Override
@@ -262,6 +330,7 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
         public void onOpen(WebSocket ws) {
             this.webSocket = ws;
             ws.request(1);
+            log.info("Opened upstream Gemini Live WebSocket (model={}, voice={}), sending setup payload", model, voice);
             try {
                 Map<String, Object> setup = new LinkedHashMap<>();
                 setup.put("model", "models/" + model);
@@ -282,7 +351,10 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
                 String json = objectMapper.writeValueAsString(Map.of("setup", setup));
                 ws.sendText(json, true);
             } catch (Exception e) {
-                listener.onError("GEMINI_SETUP_FAILED", "Failed to initialize Gemini Live session.", false);
+                cancelSetupTimeout();
+                closed.set(true);
+                emitErrorOnce("GEMINI_SETUP_FAILED", "Failed to initialize Gemini Live session.", false);
+                abortWebSocket();
             }
         }
 
@@ -300,17 +372,36 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
 
         @Override
         public CompletionStage<?> onBinary(WebSocket ws, ByteBuffer data, boolean last) {
+            // Gemini Live BidiGenerateContent transmits UTF-8 JSON payloads in binary WebSocket frames.
+            if (data != null && data.hasRemaining()) {
+                byte[] chunk = new byte[data.remaining()];
+                data.get(chunk);
+                binaryBuffer.write(chunk, 0, chunk.length);
+            }
+            if (last) {
+                String payload = binaryBuffer.toString(StandardCharsets.UTF_8);
+                binaryBuffer.reset();
+                handleGeminiMessage(payload);
+            }
             ws.request(1);
             return null;
         }
 
         @Override
         public CompletionStage<?> onClose(WebSocket ws, int statusCode, String reason) {
+            cancelSetupTimeout();
             flushTrailingTranscripts(false);
             if (closed.compareAndSet(false, true)) {
-                if (statusCode == 1008 || (reason != null && reason.toLowerCase().contains("quota"))) {
-                    listener.onError("QUOTA_EXCEEDED",
+                boolean isQuota = statusCode == 1008
+                        || (reason != null && reason.toLowerCase().contains("quota"));
+                if (isQuota) {
+                    emitErrorOnce("QUOTA_EXCEEDED",
                             "Gemini Live session closed due to quota or policy limit (" + statusCode + ").", true);
+                } else if (!setupDone.get()) {
+                    String detail = (reason != null && !reason.isBlank()) ? ": " + reason : "";
+                    emitErrorOnce("GEMINI_SETUP_FAILED",
+                            "Gemini Live closed before setup completed (status " + statusCode + detail + ").",
+                            false);
                 }
                 listener.onClosed(reason != null ? reason : "closed (" + statusCode + ")");
             }
@@ -319,9 +410,11 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
 
         @Override
         public void onError(WebSocket ws, Throwable error) {
+            cancelSetupTimeout();
             flushTrailingTranscripts(false);
             if (closed.compareAndSet(false, true)) {
-                listener.onError("GEMINI_STREAM_ERROR", "Gemini Live stream error: " + error.getMessage(), false);
+                String msg = error != null && error.getMessage() != null ? error.getMessage() : "stream error";
+                emitErrorOnce("GEMINI_STREAM_ERROR", "Gemini Live stream error: " + msg, false);
             }
         }
 
@@ -363,6 +456,7 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
 
         @Override
         public void close() {
+            cancelSetupTimeout();
             flushTrailingTranscripts(false);
             if (closed.compareAndSet(false, true) && webSocket != null) {
                 try {
@@ -374,10 +468,29 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
         }
 
         @SuppressWarnings("unchecked")
-        private void handleGeminiMessage(String json) {
+        void handleGeminiMessage(String json) {
+            if (json == null || json.isBlank()) return;
             try {
                 Map<String, Object> msg = objectMapper.readValue(json, Map.class);
+
+                if (msg.get("error") instanceof Map<?, ?> errObj) {
+                    cancelSetupTimeout();
+                    String errMsg = errObj.get("message") != null
+                            ? String.valueOf(errObj.get("message"))
+                            : "Gemini Live returned an error.";
+                    String statusStr = errObj.get("status") != null ? String.valueOf(errObj.get("status")) : "";
+                    boolean quota = errMsg.contains("429")
+                            || "RESOURCE_EXHAUSTED".equalsIgnoreCase(statusStr)
+                            || errMsg.toLowerCase().contains("quota");
+                    closed.set(true);
+                    emitErrorOnce(quota ? "QUOTA_EXCEEDED" : "GEMINI_API_ERROR", errMsg, quota);
+                    abortWebSocket();
+                    return;
+                }
+
                 if (msg.containsKey("setupComplete") && setupDone.compareAndSet(false, true)) {
+                    cancelSetupTimeout();
+                    log.info("Gemini Live setupComplete received (model={}, voice={})", model, voice);
                     listener.onReady(model, voice);
                     sendOpeningPrompt();
                     return;
@@ -412,7 +525,8 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
                             if (pObj instanceof Map<?, ?> part && part.get("inlineData") instanceof Map<?, ?> inline) {
                                 Object data = inline.get("data");
                                 if (data instanceof String b64 && !b64.isBlank()) {
-                                    listener.onAiAudio(24000, b64);
+                                    int sampleRate = parsePcmSampleRate(inline.get("mimeType"), 24000);
+                                    listener.onAiAudio(sampleRate, b64);
                                 }
                             }
                         }
@@ -425,6 +539,26 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
                 }
             } catch (Exception e) {
                 log.debug("Could not parse Gemini Live message: {}", e.getMessage());
+            }
+        }
+
+        private int parsePcmSampleRate(Object mimeTypeObj, int fallback) {
+            if (!(mimeTypeObj instanceof String mime)) return fallback;
+            int idx = mime.indexOf("rate=");
+            if (idx < 0) return fallback;
+            String rest = mime.substring(idx + 5);
+            StringBuilder digits = new StringBuilder();
+            for (int i = 0; i < rest.length(); i++) {
+                char c = rest.charAt(i);
+                if (Character.isDigit(c)) digits.append(c);
+                else break;
+            }
+            if (digits.length() == 0) return fallback;
+            try {
+                int parsed = Integer.parseInt(digits.toString());
+                return parsed >= 8000 && parsed <= 96000 ? parsed : fallback;
+            } catch (NumberFormatException ignored) {
+                return fallback;
             }
         }
 
@@ -444,7 +578,7 @@ public class GeminiLiveVoiceProvider implements VoiceProvider {
                 );
                 ws.sendText(objectMapper.writeValueAsString(payload), true);
             } catch (Exception e) {
-                listener.onError("GEMINI_PROMPT_FAILED", "Failed to start Gemini Live opening prompt.", false);
+                emitErrorOnce("GEMINI_PROMPT_FAILED", "Failed to start Gemini Live opening prompt.", false);
             }
         }
 
