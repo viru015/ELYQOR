@@ -27,12 +27,56 @@ export function ConfirmDialog({
 }) {
   React.useEffect(() => {
     if (!open) return;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialogEl = dialogRef.current;
+
+    const getFocusable = () => {
+      if (!dialogEl) return [] as HTMLElement[];
+      return Array.from(
+        dialogEl.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+    };
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      const items = getFocusable();
+      if (items.length > 0) {
+        items[0]!.focus();
+      } else {
+        dialogEl?.focus();
+      }
+    });
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !loading) onCancel();
+      if (e.key === "Escape" && !loading) {
+        onCancel();
+        return;
+      }
+      if (e.key === "Tab") {
+        const items = getFocusable();
+        if (items.length === 0) return;
+        const first = items[0]!;
+        const last = items[items.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      window.removeEventListener("keydown", onKey);
+      previousFocus?.focus();
+    };
   }, [open, loading, onCancel]);
+
+  const dialogRef = React.useRef<HTMLDivElement | null>(null);
 
   if (!open) return null;
 
@@ -46,6 +90,8 @@ export function ConfirmDialog({
       onClick={() => !loading && onCancel()}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-6 shadow-elevated dark:border-white/15 dark:bg-navy-900"
         onClick={(e) => e.stopPropagation()}
       >

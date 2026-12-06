@@ -51,6 +51,11 @@ public class UserService {
     }
 
     public AuthDto.AuthResponse login(AuthDto.LoginRequest request) {
+        userRepository.findByEmailIgnoreCase(request.getEmail().trim()).ifPresent(existing -> {
+            if (existing.getPasswordHash() == null || existing.getPasswordHash().isBlank()) {
+                throw new org.springframework.security.authentication.BadCredentialsException("Invalid email or password");
+            }
+        });
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
         User user = userRepository.findByEmail(request.getEmail())

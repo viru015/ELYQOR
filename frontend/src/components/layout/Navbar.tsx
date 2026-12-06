@@ -96,6 +96,15 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
+  useEffect(() => {
     if (variant !== "landing") return;
     const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();

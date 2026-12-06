@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
+import crypto from "crypto";
 
 test.describe("MockMate Voice Interview UI & Flow (Mocked WebSocket Bridge + API)", () => {
   test("configures Gemini Live free-tier voice interview, connects mocked WebSocket bridge, toggles captions/mute, completes and views report", async ({
     page,
   }) => {
-    const email = `voicemock${Date.now()}@test.com`;
+    const email = `voicemock-${crypto.randomUUID().slice(0, 8)}@test.com`;
     const interviewId = "11111111-1111-1111-1111-111111111111";
     const sessionId = "22222222-2222-2222-2222-222222222222";
     let completed = false;

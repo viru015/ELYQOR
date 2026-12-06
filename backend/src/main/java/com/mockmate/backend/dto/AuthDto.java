@@ -48,6 +48,7 @@ public class AuthDto {
         private String type = "Bearer";
         private String email;
         private String fullName;
+        private boolean newUser;
 
         public AuthResponse(String id, String token, String email, String fullName) {
             this.id = id;
@@ -66,5 +67,34 @@ public class AuthDto {
         public void setEmail(String email) { this.email = email; }
         public String getFullName() { return fullName; }
         public void setFullName(String fullName) { this.fullName = fullName; }
+        public boolean isNewUser() { return newUser; }
+        public void setNewUser(boolean newUser) { this.newUser = newUser; }
     }
+
+    public static class GoogleAuthRequest {
+        private String idToken;
+        private String code;
+        private String codeVerifier;
+        private String redirectUri;
+
+        public String getIdToken() { return idToken; }
+        public void setIdToken(String idToken) { this.idToken = idToken; }
+        public String getCode() { return code; }
+        public void setCode(String code) { this.code = code; }
+        public String getCodeVerifier() { return codeVerifier; }
+        public void setCodeVerifier(String codeVerifier) { this.codeVerifier = codeVerifier; }
+        public String getRedirectUri() { return redirectUri; }
+        public void setRedirectUri(String redirectUri) { this.redirectUri = redirectUri; }
+    }
+
+    public record GoogleOAuthProviderConfig(
+            boolean enabled,
+            boolean configured,
+            String clientId,
+            String message
+    ) {}
+
+    public record OAuthConfigResponse(
+            GoogleOAuthProviderConfig google
+    ) {}
 }

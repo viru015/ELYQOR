@@ -31,8 +31,7 @@ public class User implements UserDetails {
     @Size(max = 255)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
-    @NotBlank
+    @Column(name = "password_hash", length = 255)
     @Size(max = 255)
     private String passwordHash;
 
@@ -43,6 +42,15 @@ public class User implements UserDetails {
 
     @Column(name = "role", nullable = false, length = 50)
     private String role = "USER";
+
+    @Column(name = "auth_provider", nullable = false, length = 30)
+    private String authProvider = "LOCAL";
+
+    @Column(name = "google_sub", unique = true, length = 255)
+    private String googleSub;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
 
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
@@ -73,6 +81,12 @@ public class User implements UserDetails {
     public void setFullName(String fullName) { this.fullName = fullName; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+    public String getAuthProvider() { return authProvider; }
+    public void setAuthProvider(String authProvider) { this.authProvider = authProvider; }
+    public String getGoogleSub() { return googleSub; }
+    public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public Instant getCreatedAt() { return createdAt; }
@@ -84,7 +98,7 @@ public class User implements UserDetails {
     }
 
     @Override
-    public String getPassword() { return passwordHash; }
+    public String getPassword() { return passwordHash != null ? passwordHash : ""; }
 
     @Override
     public String getUsername() { return email; }

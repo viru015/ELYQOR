@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Camera, CameraOff, Lock, RefreshCw, Video, VideoOff } from "lucide-react";
 import { Button, cn } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import type { CameraPermissionState, CameraStatus } from "@/hooks/useLocalCamera";
 
-export function LocalCameraPreview({
+export const LocalCameraPreview = memo(function LocalCameraPreview({
   stream,
   status,
   permission,
@@ -35,6 +35,11 @@ export function LocalCameraPreview({
     if ("srcObject" in el) {
       el.srcObject = stream;
     }
+    return () => {
+      if ("srcObject" in el) {
+        el.srcObject = null;
+      }
+    };
   }, [stream]);
 
   const isStudio = variant === "studio";
@@ -204,4 +209,4 @@ export function LocalCameraPreview({
       </div>
     </section>
   );
-}
+});

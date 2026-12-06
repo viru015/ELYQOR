@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 
 const SCREENSHOT_DIR =
   process.env.SCREENSHOT_DIR ||
@@ -38,8 +39,7 @@ test.describe("MockMate Redesign Full Integration, Themes & Responsive Verificat
     ensureDir(SCREENSHOT_DIR);
     const guards = attachNetworkAndConsoleGuards(page);
 
-    const unique = Date.now();
-    const email = `redesign${unique}@test.com`;
+    const email = `redesign-${crypto.randomUUID().slice(0, 8)}@test.com`;
     const password = "password123";
     const fullName = "Alex Morgan";
 

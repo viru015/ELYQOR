@@ -33,6 +33,11 @@ services:
       AI_INTERNAL_KEY: dev-internal-key-change-me
       JWT_SECRET: QUFBQUEgQUFBQUEgQUFBQUEgQUFBQUEgQUFBQUEgQUFBQUE=
       SERVER_PORT: 8080
+      # Google OAuth 2.0 / OIDC Sign-In (keep GOOGLE_CLIENT_SECRET strictly server-side)
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_ALLOWED_REDIRECT_URIS: ${GOOGLE_ALLOWED_REDIRECT_URIS:-http://localhost/login,http://localhost/register,http://localhost:5173/login,http://localhost:5173/register}
       # Voice interview configuration (Gemini Live API - server-side only)
       VOICE_PROVIDER: ${VOICE_PROVIDER:-gemini-live}
       VOICE_ALLOW_LOCAL_FALLBACK: ${VOICE_ALLOW_LOCAL_FALLBACK:-false}

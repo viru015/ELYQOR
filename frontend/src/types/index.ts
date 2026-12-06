@@ -11,6 +11,23 @@ export type AuthResponse = {
   type: string;
   email: string;
   fullName: string;
+  newUser?: boolean;
+};
+
+export type OAuthConfigResponse = {
+  google: {
+    enabled: boolean;
+    configured: boolean;
+    clientId: string;
+    message: string;
+  };
+};
+
+export type GoogleAuthRequest = {
+  idToken?: string;
+  code?: string;
+  codeVerifier?: string;
+  redirectUri?: string;
 };
 
 export type Profile = {

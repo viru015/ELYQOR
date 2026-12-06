@@ -51,7 +51,7 @@ public class JwtFilter extends OncePerRequestFilter {
                 }
                 UserDetails userDetails = org.springframework.security.core.userdetails.User
                         .withUsername(user.getEmail())
-                        .password(user.getPasswordHash())
+                        .password(user.getPasswordHash() != null ? user.getPasswordHash() : "")
                         .authorities(user.getAuthorities())
                         .accountExpired(false)
                         .accountLocked(false)
