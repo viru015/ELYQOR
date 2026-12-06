@@ -15,9 +15,9 @@ public class ProfileDto {
         @Size(max = 50)
         private String difficulty;
 
-        private java.util.List<String> skills = java.util.List.of();
+        private java.util.List<String> skills;
 
-        private java.util.Map<String, Object> preferences = java.util.Map.of();
+        private java.util.Map<String, Object> preferences;
 
         public String getTargetRole() { return targetRole; }
         public void setTargetRole(String targetRole) { this.targetRole = targetRole; }
@@ -26,9 +26,9 @@ public class ProfileDto {
         public String getDifficulty() { return difficulty; }
         public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
         public java.util.List<String> getSkills() { return skills; }
-        public void setSkills(java.util.List<String> skills) { this.skills = skills != null ? skills : java.util.List.of(); }
+        public void setSkills(java.util.List<String> skills) { this.skills = skills; }
         public java.util.Map<String, Object> getPreferences() { return preferences; }
-        public void setPreferences(java.util.Map<String, Object> preferences) { this.preferences = preferences != null ? preferences : java.util.Map.of(); }
+        public void setPreferences(java.util.Map<String, Object> preferences) { this.preferences = preferences; }
     }
 
     public static class ProfileResponse {

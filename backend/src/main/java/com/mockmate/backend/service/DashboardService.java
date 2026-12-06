@@ -7,6 +7,7 @@ import com.mockmate.backend.entity.Answer;
 import com.mockmate.backend.entity.Interview;
 import com.mockmate.backend.repository.AnswerRepository;
 import com.mockmate.backend.repository.InterviewRepository;
+import com.mockmate.backend.repository.QuestionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,12 +27,14 @@ public class DashboardService {
 
     private final InterviewRepository interviewRepository;
     private final AnswerRepository answerRepository;
+    private final QuestionRepository questionRepository;
     private final ObjectMapper objectMapper;
 
     public DashboardService(InterviewRepository interviewRepository, AnswerRepository answerRepository,
-                            ObjectMapper objectMapper) {
+                            QuestionRepository questionRepository, ObjectMapper objectMapper) {
         this.interviewRepository = interviewRepository;
         this.answerRepository = answerRepository;
+        this.questionRepository = questionRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -56,8 +59,12 @@ public class DashboardService {
                         i.getId().toString(),
                         i.getJobRole(),
                         i.getExperienceLevel(),
+                        i.getDifficulty(),
+                        i.getStatus(),
                         i.getOverallScore(),
-                        i.getCompletedAt() == null ? null : i.getCompletedAt().toString()))
+                        i.getCompletedAt() == null ? null : i.getCompletedAt().toString(),
+                        Math.toIntExact(questionRepository.countByInterviewId(i.getId())),
+                        answerRepository.findByInterviewId(i.getId()).size()))
                 .collect(Collectors.toList());
 
         // Progress over time: group completed interviews by month

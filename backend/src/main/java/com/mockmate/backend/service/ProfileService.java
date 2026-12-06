@@ -47,11 +47,21 @@ public class ProfileService {
                     p.setUser(user);
                     return p;
                 });
-        profile.setTargetRole(request.getTargetRole());
-        profile.setExperienceLevel(request.getExperienceLevel());
-        profile.setDifficulty(request.getDifficulty());
-        profile.setSkillsJson(toJson(request.getSkills()));
-        profile.setPreferencesJson(toJson(request.getPreferences()));
+        if (request.getTargetRole() != null) {
+            profile.setTargetRole(request.getTargetRole());
+        }
+        if (request.getExperienceLevel() != null) {
+            profile.setExperienceLevel(request.getExperienceLevel());
+        }
+        if (request.getDifficulty() != null) {
+            profile.setDifficulty(request.getDifficulty());
+        }
+        if (request.getSkills() != null) {
+            profile.setSkillsJson(toJson(request.getSkills()));
+        }
+        if (request.getPreferences() != null) {
+            profile.setPreferencesJson(toJson(request.getPreferences()));
+        }
         profile = profileRepository.save(profile);
         return map(profile, user);
     }

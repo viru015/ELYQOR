@@ -178,10 +178,12 @@ Update the authenticated user's profile. Partial updates supported; omitted fiel
 | targetRole | string | No | max 255 |
 | experienceLevel | string | No | max 50 |
 | difficulty | string | No | max 50 |
-| skills | string[] | No | default `[]` |
-| preferences | object | No | default `{}` |
+| skills | string[] | No | null when not provided |
+| preferences | object | No | null when not provided |
 
 **Success (200):** `ProfileDto.ProfileResponse` (updated)
+
+**Partial updates:** Only non-null fields in the request are updated. Omitted fields retain their existing values. To clear a field, explicitly send `null` or an empty collection.
 
 **Errors:**
 - `401` — missing/invalid JWT

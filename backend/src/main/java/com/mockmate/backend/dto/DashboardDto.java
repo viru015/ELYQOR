@@ -43,18 +43,28 @@ public class DashboardDto {
             private String id;
             private String jobRole;
             private String experienceLevel;
+            private String difficulty;
+            private String status;
             private BigDecimal overallScore;
             private String completedAt;
+            private Integer questionCount;
+            private Integer answerCount;
 
             public InterviewSummaryDto() {}
 
             public InterviewSummaryDto(String id, String jobRole, String experienceLevel,
-                                       BigDecimal overallScore, String completedAt) {
+                                       String difficulty, String status,
+                                       BigDecimal overallScore, String completedAt,
+                                       Integer questionCount, Integer answerCount) {
                 this.id = id;
                 this.jobRole = jobRole;
                 this.experienceLevel = experienceLevel;
+                this.difficulty = difficulty;
+                this.status = status;
                 this.overallScore = overallScore;
                 this.completedAt = completedAt;
+                this.questionCount = questionCount;
+                this.answerCount = answerCount;
             }
 
             public String getId() { return id; }
@@ -63,10 +73,18 @@ public class DashboardDto {
             public void setJobRole(String jobRole) { this.jobRole = jobRole; }
             public String getExperienceLevel() { return experienceLevel; }
             public void setExperienceLevel(String experienceLevel) { this.experienceLevel = experienceLevel; }
+            public String getDifficulty() { return difficulty; }
+            public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
+            public String getStatus() { return status; }
+            public void setStatus(String status) { this.status = status; }
             public BigDecimal getOverallScore() { return overallScore; }
             public void setOverallScore(BigDecimal overallScore) { this.overallScore = overallScore; }
             public String getCompletedAt() { return completedAt; }
             public void setCompletedAt(String completedAt) { this.completedAt = completedAt; }
+            public Integer getQuestionCount() { return questionCount; }
+            public void setQuestionCount(Integer questionCount) { this.questionCount = questionCount; }
+            public Integer getAnswerCount() { return answerCount; }
+            public void setAnswerCount(Integer answerCount) { this.answerCount = answerCount; }
         }
 
         public static class ProgressPoint {
