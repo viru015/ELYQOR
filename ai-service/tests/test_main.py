@@ -10,7 +10,7 @@ INTERNAL_KEY = "dev-internal-key-change-me"
 
 
 def test_health():
-    res = client.get("/health")
+    res = client.get("/health", headers={"X-Internal-Key": INTERNAL_KEY})
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
     assert res.json()["mock"] is True
@@ -35,7 +35,7 @@ def test_health_reports_nvidia_model_when_provider_is_nvidia(monkeypatch):
     importlib.reload(app.main)
     client = TestClient(app.main.app)
 
-    res = client.get("/health")
+    res = client.get("/health", headers={"X-Internal-Key": INTERNAL_KEY})
     assert res.status_code == 200
     assert res.json()["provider"] == "nvidia"
     assert res.json()["model"] == "nvidia/nemotron-3.5-super-vl-120b-a12b"

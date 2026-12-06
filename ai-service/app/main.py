@@ -34,7 +34,8 @@ def _require_internal_key(x_internal_key: str | None) -> None:
 
 
 @app.get("/health")
-async def health() -> dict[str, Any]:
+async def health(x_internal_key: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_internal_key(x_internal_key)
     return {
         "status": "ok",
         "provider": settings.provider,

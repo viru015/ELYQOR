@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -90,9 +91,11 @@ public class Interview {
     private Instant updatedAt;
 
     @OneToMany(mappedBy = "interview", fetch = FetchType.LAZY)
+    @BatchSize(size = 20)
     private List<Question> questions;
 
     @OneToMany(mappedBy = "interview", fetch = FetchType.LAZY)
+    @BatchSize(size = 20)
     private List<Answer> answers;
 
     public Interview() {}
