@@ -85,6 +85,9 @@ export default function Register() {
         <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-black/10 bg-white shadow-elevated dark:border-white/15 dark:bg-navy-900 md:grid-cols-12">
           <div className="cofounder-sky-band relative hidden flex-col justify-between p-8 text-white md:col-span-5 md:flex">
             <div className="relative">
+              <div className="mb-5 inline-flex items-center rounded-xl bg-white px-3 py-2">
+                <img src="/logo.png" alt="Elyqor" className="h-10 w-auto object-contain" />
+              </div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-white/80">
                 GET STARTED
               </p>
@@ -110,6 +113,9 @@ export default function Register() {
 
           <Card padding="lg" className="border-0 rounded-none shadow-none md:col-span-7">
             <div className="mb-6">
+              <div className="mb-4 inline-flex items-center rounded-xl border border-black/10 bg-white px-2.5 py-1.5 dark:border-white/15 md:hidden">
+                <img src="/logo.png" alt="Elyqor" className="h-8 w-auto object-contain" />
+              </div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
                 NEW WORKSPACE
               </p>

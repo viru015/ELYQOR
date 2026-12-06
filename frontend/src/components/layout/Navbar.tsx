@@ -8,7 +8,6 @@ import {
   Menu,
   Moon,
   PlusCircle,
-  Sparkles,
   Sun,
   User as UserIcon,
   X,
@@ -19,32 +18,41 @@ import { Button, cn } from "@/components/ui/Button";
 export function BrandMark({
   size = "md",
   tone = "auto",
+  iconOnly = false,
 }: {
   size?: "sm" | "md";
   tone?: "auto" | "light";
+  iconOnly?: boolean;
 }) {
   const isLightOnly = tone === "light";
   return (
     <span className="inline-flex items-center gap-2.5">
       <span
         className={cn(
-          "inline-flex items-center justify-center rounded-lg shadow-sm",
+          "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1",
           isLightOnly
-            ? "bg-white text-ink-900"
-            : "bg-ink-900 text-white dark:bg-brand-500 dark:text-white",
+            ? "border border-white/25"
+            : "border border-black/10 dark:border-white/15",
           size === "sm" ? "h-7 w-7" : "h-8 w-8",
         )}
       >
-        <Sparkles className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden="true" />
+        <img
+          src="/icon.png"
+          alt={iconOnly ? "Elyqor" : ""}
+          aria-hidden={iconOnly ? undefined : true}
+          className="h-full w-full object-contain"
+        />
       </span>
-      <span
-        className={cn(
-          "text-[17px] font-semibold tracking-tight",
-          isLightOnly ? "text-white" : "text-ink-900 dark:text-white",
-        )}
-      >
-        Elyqor
-      </span>
+      {!iconOnly && (
+        <span
+          className={cn(
+            "text-[17px] font-semibold tracking-tight",
+            isLightOnly ? "text-white" : "text-ink-900 dark:text-white",
+          )}
+        >
+          Elyqor
+        </span>
+      )}
     </span>
   );
 }

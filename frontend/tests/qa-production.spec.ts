@@ -565,4 +565,39 @@ test.describe("Elyqor Phase 2 Production QA", () => {
     await page.getByRole("button", { name: "Retry" }).click();
     await expect(page.locator("#answerEditor")).toBeVisible();
   });
+
+  test("Elyqor logo, icon, favicon, and manifest load cleanly on navbar, auth, and dashboard in light/dark themes", async ({
+    page,
+  }) => {
+    for (const asset of ["/favicon.png", "/icon.png", "/logo.png", "/manifest.webmanifest"]) {
+      const res = await page.request.get(asset);
+      expect(res.ok(), `Expected ${asset} to return HTTP 200`).toBe(true);
+    }
+
+    for (const route of ["/", "/login", "/register"]) {
+      await page.goto(route, { waitUntil: "networkidle" });
+      const imgsLoaded = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("img"))
+          .filter((img) => {
+            const style = window.getComputedStyle(img);
+            return style.display !== "none" && img.offsetParent !== null;
+          })
+          .every((img) => img.complete && img.naturalWidth > 0),
+      );
+      expect(imgsLoaded, `Expected visible logo/icon images to load on ${route}`).toBe(true);
+    }
+
+    await mockVoiceAndTextRoutes(page, "33333333-3333-3333-3333-333333333336", "TEXT");
+    await seedAuth(page, "qa-logo-dash");
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await expect(page.getByRole("banner").getByText("Elyqor")).toBeVisible();
+    await page.getByRole("button", { name: /Switch to dark theme/i }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    const dashImgsLoaded = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("img"))
+        .filter((img) => img.offsetParent !== null)
+        .every((img) => img.complete && img.naturalWidth > 0),
+    );
+    expect(dashImgsLoaded).toBe(true);
+  });
 });

@@ -28,6 +28,9 @@ export class ErrorBoundary extends React.Component<
       return (
         <div className="flex min-h-screen items-center justify-center bg-[var(--mm-bg)] px-4 py-12 text-[var(--mm-text)]">
           <Card padding="lg" className="w-full max-w-md text-center">
+            <div className="mx-auto mb-3 inline-flex items-center justify-center rounded-xl border border-black/10 bg-white p-1.5 dark:border-white/15">
+              <img src="/icon.png" alt="Elyqor" className="h-7 w-7 object-contain" />
+            </div>
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
             </div>
