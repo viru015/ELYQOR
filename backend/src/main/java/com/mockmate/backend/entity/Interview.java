@@ -62,6 +62,9 @@ public class Interview {
     @DecimalMax("100")
     private BigDecimal overallScore;
 
+    @Column(name = "interview_mode", nullable = false, length = 10)
+    private String interviewMode = "TEXT";
+
     @Column(name = "started_at")
     private Instant startedAt;
 
@@ -119,4 +122,7 @@ public class Interview {
     public void setStatus(Status status) {
         this.status = status.name();
     }
+
+    public String getInterviewMode() { return interviewMode; }
+    public void setInterviewMode(String interviewMode) { this.interviewMode = interviewMode; }
 }

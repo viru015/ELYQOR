@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,6 +48,8 @@ public class ReportService {
         List<ReportDto.QuestionReport> questionReports = new ArrayList<>();
         List<String> weakAreas = new java.util.ArrayList<>();
         List<String> recommendations = new java.util.ArrayList<>();
+        List<String> studyTopics = new java.util.ArrayList<>();
+        List<String> improvementPlan = new java.util.ArrayList<>();
 
         for (Question q : questions) {
             Answer answer = answerRepository.findByQuestionId(q.getId()).orElse(null);
@@ -64,6 +67,8 @@ public class ReportService {
                     answer == null ? List.of() : parseStringList(answer.getImprovementsJson()),
                     answer == null ? null : answer.getBetterExample(),
                     answer != null && answer.isFollowUpRecommended(),
+                    answer == null ? null : answer.getEvaluationStatus(),
+                    answer == null ? Map.of() : parseCriteriaMap(answer.getCriteriaJson()),
                     answer == null ? null : answer.getCreatedAt().toString()
             );
             questionReports.add(qr);
@@ -72,7 +77,16 @@ public class ReportService {
                 weakAreas.add(q.getType());
                 recommendations.addAll(parseStringList(answer.getImprovementsJson()));
             }
+
+            // Collect study topics from missing concepts
+            studyTopics.addAll(parseStringList(answer == null ? "{}" : answer.getMissingConceptsJson()));
+            // Collect improvement plan from suggested improvements
+            improvementPlan.addAll(parseStringList(answer == null ? "{}" : answer.getImprovementsJson()));
         }
+
+        // Deduplicate
+        studyTopics = new ArrayList<>(new LinkedHashSet<>(studyTopics));
+        improvementPlan = new ArrayList<>(new LinkedHashSet<>(improvementPlan));
 
         return new ReportDto.InterviewReport(
                 interview.getId().toString(),
@@ -87,7 +101,9 @@ public class ReportService {
                 interview.getCreatedAt().toString(),
                 questionReports,
                 weakAreas,
-                recommendations
+                recommendations,
+                studyTopics,
+                improvementPlan
         );
     }
 
@@ -99,6 +115,18 @@ public class ReportService {
             return objectMapper.readValue(json, new TypeReference<List<String>>() {});
         } catch (Exception e) {
             return List.of();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> parseCriteriaMap(String json) {
+        if (json == null || json.isBlank() || "{}".equals(json)) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            return Map.of();
         }
     }
 }

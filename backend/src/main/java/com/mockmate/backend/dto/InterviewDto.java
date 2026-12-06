@@ -34,6 +34,9 @@ public class InterviewDto {
         @Max(20)
         private Integer maxQuestions = 8;
 
+        @Size(max = 10)
+        private String interviewMode = "TEXT";
+
         public String getJobRole() { return jobRole; }
         public void setJobRole(String jobRole) { this.jobRole = jobRole; }
         public String getExperienceLevel() { return experienceLevel; }
@@ -44,6 +47,8 @@ public class InterviewDto {
         public void setDurationMinutes(Integer durationMinutes) { this.durationMinutes = durationMinutes; }
         public Integer getMaxQuestions() { return maxQuestions; }
         public void setMaxQuestions(Integer maxQuestions) { this.maxQuestions = maxQuestions; }
+        public String getInterviewMode() { return interviewMode; }
+        public void setInterviewMode(String interviewMode) { this.interviewMode = interviewMode; }
     }
 
     public static class InterviewResponse {
@@ -54,6 +59,7 @@ public class InterviewDto {
         private Integer durationMinutes;
         private Integer maxQuestions;
         private String status;
+        private String interviewMode;
         private BigDecimal overallScore;
         private String startedAt;
         private String completedAt;
@@ -63,7 +69,7 @@ public class InterviewDto {
 
         public InterviewResponse(String id, String jobRole, String experienceLevel, String difficulty,
                                  Integer durationMinutes, Integer maxQuestions, String status,
-                                 BigDecimal overallScore, String startedAt, String completedAt, String createdAt) {
+                                 String interviewMode, BigDecimal overallScore, String startedAt, String completedAt, String createdAt) {
             this.id = id;
             this.jobRole = jobRole;
             this.experienceLevel = experienceLevel;
@@ -71,6 +77,7 @@ public class InterviewDto {
             this.durationMinutes = durationMinutes;
             this.maxQuestions = maxQuestions;
             this.status = status;
+            this.interviewMode = interviewMode;
             this.overallScore = overallScore;
             this.startedAt = startedAt;
             this.completedAt = completedAt;
@@ -91,6 +98,8 @@ public class InterviewDto {
         public void setMaxQuestions(Integer maxQuestions) { this.maxQuestions = maxQuestions; }
         public String getStatus() { return status; }
         public void setStatus(String status) { this.status = status; }
+        public String getInterviewMode() { return interviewMode; }
+        public void setInterviewMode(String interviewMode) { this.interviewMode = interviewMode; }
         public BigDecimal getOverallScore() { return overallScore; }
         public void setOverallScore(BigDecimal overallScore) { this.overallScore = overallScore; }
         public String getStartedAt() { return startedAt; }

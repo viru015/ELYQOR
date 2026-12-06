@@ -207,7 +207,8 @@ Create a new interview. Status is `CREATED`. Questions are not generated until `
   "experienceLevel": "Mid",
   "difficulty": "Medium",
   "durationMinutes": 30,
-  "maxQuestions": 8
+  "maxQuestions": 8,
+  "interviewMode": "TEXT"
 }
 ```
 
@@ -218,6 +219,7 @@ Create a new interview. Status is `CREATED`. Questions are not generated until `
 | difficulty | string | Yes | `@NotBlank`, max 50 | — |
 | durationMinutes | integer | No | `@Min(15)`, `@Max(480)` | 30 |
 | maxQuestions | integer | No | `@Min(1)`, `@Max(20)` | 8 |
+| interviewMode | string | No | `"TEXT"` or `"VOICE"` | `"TEXT"` |
 
 **Success (200):** `InterviewDto.InterviewResponse`
 
@@ -230,6 +232,7 @@ Create a new interview. Status is `CREATED`. Questions are not generated until `
   "durationMinutes": 30,
   "maxQuestions": 8,
   "status": "CREATED",
+  "interviewMode": "TEXT",
   "overallScore": null,
   "startedAt": null,
   "completedAt": null,
@@ -378,6 +381,16 @@ Submit an answer for a question. The answer is persisted, then sent to the AI se
     "betterExample": "A strong answer would describe the situation...",
     "followUpRecommended": false,
     "evaluationStatus": "COMPLETED",
+    "criteria": {
+      "correctness": 4.0,
+      "relevance": 4.5,
+      "completeness": 4.0,
+      "clarity": 4.0,
+      "practical_understanding": 4.5,
+      "technicalCorrectness": 4.0,
+      "conceptualUnderstanding": 4.5,
+      "communicationClarity": 4.0
+    },
     "createdAt": "2026-12-06T07:52:21.065215Z"
   },
   "nextQuestion": {
@@ -468,6 +481,14 @@ Retrieve a detailed report for a completed interview. Includes question-by-quest
       "improvements": ["Add a concrete example from your experience"],
       "betterExample": "A strong answer would describe...",
       "followUp": false,
+      "evaluationStatus": "COMPLETED",
+      "criteria": {
+        "correctness": 4.0,
+        "relevance": 4.5,
+        "completeness": 4.0,
+        "clarity": 4.0,
+        "practical_understanding": 4.5
+      },
       "createdAt": "2026-12-06T07:52:21.065215Z"
     }
   ],

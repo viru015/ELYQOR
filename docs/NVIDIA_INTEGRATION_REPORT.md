@@ -250,8 +250,29 @@ frontend never communicates with the AI service directly.
 
 ## 11. Coordination with Antigravity
 
+## 11. Coordination with Antigravity
+
+Frontend branch: `feature/antigravity-frontend` @ `ca00dce`
+(Phase 1 AI interview insights, category focus, provisional feedback, and
+evaluation reports)
+
 No frontend changes are required. The AI service endpoints and backend API
 contracts are unchanged. The NVIDIA provider is internal to the AI service.
 
+### Frontend expectations verified (from `ca00dce`):
+
+| Frontend field | Backend source | Status |
+|---|---|---|
+| `AnswerResponse.criteria` | `Answer.criteriaJson` → `AnswerDto.AnswerResponse.criteria` | ✓ Verified |
+| `QuestionReport.evaluationStatus` | `Answer.evaluationStatus` | ✓ Verified |
+| `QuestionReport.criteria` | `Answer.criteriaJson` → parsed as Map | ✓ Verified |
+| `InterviewReport.studyTopics` | Aggregated from question missingConcepts | ✓ Verified |
+| `InterviewReport.improvementPlan` | Aggregated from question improvements | ✓ Verified |
+| `DashboardResponse.strongestSkills` | Job roles from interviews score >= 75 | ✓ Verified |
+| `Interview.interviewMode` | `Interview.interviewMode` entity field | ✓ Verified |
+| HTTP 429 with Retry-After header | `RateLimitFilter` | ✓ Verified |
+| HTTP 401 session expired | `AuthProvider` + `GlobalExceptionHandler` | ✓ Verified |
+| HTTP 503 AI unavailable | `GlobalExceptionHandler` handles `AiServiceException` | ✓ Verified |
+
 Frontend agent should read `docs/API_CONTRACT.md` for the complete API
-contract, including the new AI Provider Configuration section.
+contract, including the AI Provider Configuration section.

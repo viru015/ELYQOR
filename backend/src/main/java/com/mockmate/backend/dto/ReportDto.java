@@ -2,6 +2,7 @@ package com.mockmate.backend.dto;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public class ReportDto {
 
@@ -19,6 +20,8 @@ public class ReportDto {
         private List<String> improvements;
         private String betterExample;
         private boolean followUp;
+        private String evaluationStatus;
+        private Map<String, Object> criteria;
         private String createdAt;
 
         public QuestionReport() {}
@@ -26,7 +29,8 @@ public class ReportDto {
         public QuestionReport(String questionId, String questionText, String questionType, Integer orderIndex,
                               String answerText, BigDecimal score, String feedback, List<String> strengths,
                               List<String> weaknesses, List<String> missingConcepts, List<String> improvements,
-                              String betterExample, boolean followUp, String createdAt) {
+                              String betterExample, boolean followUp, String evaluationStatus,
+                              Map<String, Object> criteria, String createdAt) {
             this.questionId = questionId;
             this.questionText = questionText;
             this.questionType = questionType;
@@ -40,6 +44,8 @@ public class ReportDto {
             this.improvements = improvements;
             this.betterExample = betterExample;
             this.followUp = followUp;
+            this.evaluationStatus = evaluationStatus;
+            this.criteria = criteria != null ? criteria : Map.of();
             this.createdAt = createdAt;
         }
 
@@ -69,6 +75,10 @@ public class ReportDto {
         public void setBetterExample(String betterExample) { this.betterExample = betterExample; }
         public boolean isFollowUp() { return followUp; }
         public void setFollowUp(boolean followUp) { this.followUp = followUp; }
+        public String getEvaluationStatus() { return evaluationStatus; }
+        public void setEvaluationStatus(String evaluationStatus) { this.evaluationStatus = evaluationStatus; }
+        public Map<String, Object> getCriteria() { return criteria != null ? criteria : Map.of(); }
+        public void setCriteria(Map<String, Object> criteria) { this.criteria = criteria != null ? criteria : Map.of(); }
         public String getCreatedAt() { return createdAt; }
         public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     }
@@ -87,13 +97,16 @@ public class ReportDto {
         private List<QuestionReport> questions;
         private List<String> weakAreas;
         private List<String> recommendations;
+        private List<String> studyTopics;
+        private List<String> improvementPlan;
 
         public InterviewReport() {}
 
         public InterviewReport(String interviewId, String jobRole, String experienceLevel, String difficulty,
                                BigDecimal overallScore, Integer totalQuestions, Integer answeredQuestions,
                                String startedAt, String completedAt, String createdAt,
-                               List<QuestionReport> questions, List<String> weakAreas, List<String> recommendations) {
+                               List<QuestionReport> questions, List<String> weakAreas, List<String> recommendations,
+                               List<String> studyTopics, List<String> improvementPlan) {
             this.interviewId = interviewId;
             this.jobRole = jobRole;
             this.experienceLevel = experienceLevel;
@@ -107,6 +120,8 @@ public class ReportDto {
             this.questions = questions;
             this.weakAreas = weakAreas;
             this.recommendations = recommendations;
+            this.studyTopics = studyTopics != null ? studyTopics : List.of();
+            this.improvementPlan = improvementPlan != null ? improvementPlan : List.of();
         }
 
         public String getInterviewId() { return interviewId; }
@@ -135,5 +150,9 @@ public class ReportDto {
         public void setWeakAreas(List<String> weakAreas) { this.weakAreas = weakAreas; }
         public List<String> getRecommendations() { return recommendations; }
         public void setRecommendations(List<String> recommendations) { this.recommendations = recommendations; }
+        public List<String> getStudyTopics() { return studyTopics != null ? studyTopics : List.of(); }
+        public void setStudyTopics(List<String> studyTopics) { this.studyTopics = studyTopics != null ? studyTopics : List.of(); }
+        public List<String> getImprovementPlan() { return improvementPlan != null ? improvementPlan : List.of(); }
+        public void setImprovementPlan(List<String> improvementPlan) { this.improvementPlan = improvementPlan != null ? improvementPlan : List.of(); }
     }
 }
