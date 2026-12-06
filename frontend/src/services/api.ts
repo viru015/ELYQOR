@@ -38,12 +38,18 @@ api.interceptors.response.use(
 );
 
 function cleanBackendMessage(raw: string): string {
+  const trimmed = raw.trim();
   // Strip Spring ResponseStatusException prefixes like `404 NOT_FOUND "..."` cleanly
-  const quoted = raw.match(/^\d{3}\s+[A-Z_]+\s+"(.+)"$/);
-  if (quoted?.[1]) {
-    return quoted[1];
+  const quoted = trimmed.match(/^\d{3}\s+[A-Z0-9_]+\s+"?([^"]+)"?$/);
+  const candidate = quoted?.[1]?.trim() || trimmed;
+  if (
+    /(^|\s)(java\.|org\.springframework\.|org\.hibernate\.|PSQLException|SQL \[|PreparedStatementCallback)/i.test(
+      candidate,
+    )
+  ) {
+    return "An unexpected server error occurred. Please try again.";
   }
-  return raw;
+  return candidate;
 }
 
 export function extractMessage(err: unknown): string {

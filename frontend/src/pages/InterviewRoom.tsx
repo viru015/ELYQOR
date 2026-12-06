@@ -76,6 +76,7 @@ export default function InterviewRoom() {
   const [view, setView] = useState<View>("question");
   const [loading, setLoading] = useState(!initialState?.initialInterview);
   const [evaluating, setEvaluating] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const [ending, setEnding] = useState(false);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [expandedLogIdx, setExpandedLogIdx] = useState<number | null>(null);
@@ -255,6 +256,7 @@ export default function InterviewRoom() {
   };
 
   const handleContinue = async () => {
+    if (advancing) return;
     if (interviewCompleted) {
       navigate(`/completion/${id}`, { replace: true });
       return;
@@ -270,6 +272,7 @@ export default function InterviewRoom() {
       return;
     }
     if (!id) return;
+    setAdvancing(true);
     try {
       const report = await apiGetReport(id);
       const answeredIds = new Set(answeredItems.map((item) => item.questionId));
@@ -294,6 +297,8 @@ export default function InterviewRoom() {
       }
     } catch {
       // Fall through to completion if session report recovery fails
+    } finally {
+      setAdvancing(false);
     }
     navigate(`/completion/${id}`, { replace: true });
   };
@@ -539,13 +544,13 @@ export default function InterviewRoom() {
                         ? "The AI interviewer prepared a contextual follow-up question."
                         : "Ready for the next question in your session."}
                   </p>
-                  <Button onClick={handleContinue} size="lg" className="w-full sm:w-auto">
+                  <Button onClick={handleContinue} loading={advancing} size="lg" className="w-full sm:w-auto">
                     {interviewCompleted
                       ? "View completion summary"
                       : isQuestionFollowUp(nextQuestion)
                         ? "Answer follow-up"
                         : "Next question"}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    {!advancing && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                   </Button>
                 </div>
               </Card>

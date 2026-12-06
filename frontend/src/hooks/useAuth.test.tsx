@@ -109,6 +109,9 @@ describe("api helpers", () => {
     expect(
       extractMessage({ response: { data: { message: '404 NOT_FOUND "Interview not found with id: 123"' } } }),
     ).toBe("Interview not found with id: 123");
+    expect(
+      extractMessage({ response: { data: { message: "org.hibernate.exception.SQLGrammarException: relation missing" } } }),
+    ).toBe("An unexpected server error occurred. Please try again.");
     expect(extractMessage({ code: "ECONNABORTED", message: "timeout of 120000ms exceeded" })).toContain(
       "took too long to respond",
     );
