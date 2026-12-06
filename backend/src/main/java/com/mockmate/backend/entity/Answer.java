@@ -65,6 +65,9 @@ public class Answer {
     @Column(name = "evaluation_status", nullable = false, length = 30)
     private String evaluationStatus = EvaluationStatus.PENDING.name();
 
+    @Column(name = "criteria_json", columnDefinition = "text", nullable = false)
+    private String criteriaJson = "{}";
+
     @Column(name = "evaluation_error", columnDefinition = "text")
     private String evaluationError;
 
@@ -106,6 +109,8 @@ public class Answer {
     public void setEvaluationStatus(String evaluationStatus) { this.evaluationStatus = evaluationStatus; }
     public String getEvaluationError() { return evaluationError; }
     public void setEvaluationError(String evaluationError) { this.evaluationError = evaluationError; }
+    public String getCriteriaJson() { return criteriaJson; }
+    public void setCriteriaJson(String criteriaJson) { this.criteriaJson = criteriaJson != null ? criteriaJson : "{}"; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

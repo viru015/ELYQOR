@@ -53,6 +53,13 @@ public class DashboardService {
             averageScore = BigDecimal.valueOf(sum / interviews.size()).setScale(2, RoundingMode.HALF_UP);
         }
 
+        // Strongest skills: job roles from interviews with score >= 75
+        List<String> strongestSkills = interviews.stream()
+                .filter(i -> i.getOverallScore() != null && i.getOverallScore().compareTo(BigDecimal.valueOf(75)) >= 0)
+                .map(Interview::getJobRole)
+                .distinct()
+                .collect(Collectors.toList());
+
         List<DashboardDto.DashboardResponse.InterviewSummaryDto> recent = interviews.stream()
                 .limit(10)
                 .map(i -> new DashboardDto.DashboardResponse.InterviewSummaryDto(
@@ -106,7 +113,8 @@ public class DashboardService {
                 recent,
                 progress,
                 weakAreas,
-                recommendations
+                recommendations,
+                strongestSkills
         );
     }
 

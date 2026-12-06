@@ -208,6 +208,7 @@ public class InterviewService {
         answer.setBetterExample((String) evaluation.getOrDefault("better_explanation", ""));
         answer.setFollowUpRecommended(Boolean.TRUE.equals(evaluation.getOrDefault("follow_up_recommended", false)));
         answer.setEvaluationStatus(Answer.EvaluationStatus.COMPLETED);
+        answer.setCriteriaJson(toJson(evaluation.getOrDefault("criteria", Map.of())));
         answer = answerRepository.save(answer);
 
         Question nextQuestion = decideNextQuestion(interview, question, answer);
@@ -363,6 +364,18 @@ public class InterviewService {
         return parseStringList(String.valueOf(value));
     }
 
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> parseCriteriaMap(String json) {
+        if (json == null || json.isBlank() || "{}".equals(json)) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            return Map.of();
+        }
+    }
+
     private InterviewDto.InterviewResponse mapResponse(Interview i) {
         return new InterviewDto.InterviewResponse(
                 i.getId().toString(), i.getJobRole(), i.getExperienceLevel(), i.getDifficulty(),
@@ -404,7 +417,8 @@ public class InterviewService {
                 a.getAiScore(), a.getAiFeedback(), parseStringList(a.getStrengthsJson()),
                 parseStringList(a.getWeaknessesJson()), parseStringList(a.getMissingConceptsJson()),
                 parseStringList(a.getImprovementsJson()), a.getBetterExample(),
-                a.isFollowUpRecommended(), a.getEvaluationStatus(), a.getCreatedAt().toString()
+                a.isFollowUpRecommended(), a.getEvaluationStatus(),
+                parseCriteriaMap(a.getCriteriaJson()), a.getCreatedAt().toString()
         );
     }
 }

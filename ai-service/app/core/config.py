@@ -12,6 +12,11 @@ class Settings:
     max_retries: int = int(os.getenv("AI_MAX_RETRIES", "3"))
     internal_key: str = os.getenv("AI_INTERNAL_KEY", "dev-internal-key-change-me")
 
+    # NVIDIA Nemotron provider configuration
+    nvidia_api_key: str = os.getenv("NVIDIA_API_KEY", "")
+    nvidia_base_url: str = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
+    nvidia_model: str = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-4-340b-instruct")
+
     # Self-hosted local voice stack configuration (zero paid API dependency)
     self_hosted_voice_enabled: bool = os.getenv("SELF_HOSTED_VOICE_ENABLED", "false").lower() == "true"
     local_stt_engine: str = os.getenv("LOCAL_STT_ENGINE", "faster-whisper")
@@ -30,6 +35,10 @@ class Settings:
     @property
     def is_configured(self) -> bool:
         return bool(self.base_url and self.api_key)
+
+    @property
+    def nvidia_configured(self) -> bool:
+        return bool(self.nvidia_base_url and self.nvidia_api_key)
 
 
 settings = Settings()

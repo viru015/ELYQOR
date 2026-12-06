@@ -33,7 +33,6 @@ public class InterviewDto {
         @Min(1)
         @Max(20)
         private Integer maxQuestions = 8;
-
         @Size(max = 20)
         private String interviewMode = "TEXT";
 

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 public class AnswerDto {
 
@@ -30,6 +31,7 @@ public class AnswerDto {
         private String betterExample;
         private boolean followUpRecommended;
         private String evaluationStatus;
+        private Map<String, Object> criteria;
         private String createdAt;
 
         public AnswerResponse() {}
@@ -38,7 +40,7 @@ public class AnswerDto {
                               String aiFeedback, List<String> strengths, List<String> weaknesses,
                               List<String> missingConcepts, List<String> improvements,
                               String betterExample, boolean followUpRecommended,
-                              String evaluationStatus, String createdAt) {
+                              String evaluationStatus, Map<String, Object> criteria, String createdAt) {
             this.id = id;
             this.questionId = questionId;
             this.answerText = answerText;
@@ -51,6 +53,7 @@ public class AnswerDto {
             this.betterExample = betterExample;
             this.followUpRecommended = followUpRecommended;
             this.evaluationStatus = evaluationStatus;
+            this.criteria = criteria != null ? criteria : Map.of();
             this.createdAt = createdAt;
         }
 
@@ -78,6 +81,8 @@ public class AnswerDto {
         public void setFollowUpRecommended(boolean followUpRecommended) { this.followUpRecommended = followUpRecommended; }
         public String getEvaluationStatus() { return evaluationStatus; }
         public void setEvaluationStatus(String evaluationStatus) { this.evaluationStatus = evaluationStatus; }
+        public Map<String, Object> getCriteria() { return criteria != null ? criteria : Map.of(); }
+        public void setCriteria(Map<String, Object> criteria) { this.criteria = criteria != null ? criteria : Map.of(); }
         public String getCreatedAt() { return createdAt; }
         public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     }
