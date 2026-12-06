@@ -2,7 +2,7 @@ spring:
   application:
     name: mockmate-backend
   datasource:
-    url: ${DATASOURCE_URL:jdbc:postgresql://localhost:5432/mockmate}
+    url: ${DATASOURCE_URL:}
     username: ${DATASOURCE_USERNAME:mockmate}
     password: ${DATASOURCE_PASSWORD:mockmate}
     driver-class-name: org.postgresql.Driver
