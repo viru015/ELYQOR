@@ -38,11 +38,14 @@ import {
 type View = "question" | "feedback";
 
 type AnsweredHistoryItem = {
+  questionId: string;
   questionText: string;
   questionType: string;
   orderIndex: number;
+  answerText?: string | null;
   score?: number | null;
   evaluationStatus: string;
+  evaluation?: AnswerResponse | null;
 };
 
 type LocationState = {
@@ -75,6 +78,7 @@ export default function InterviewRoom() {
   const [evaluating, setEvaluating] = useState(false);
   const [ending, setEnding] = useState(false);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  const [expandedLogIdx, setExpandedLogIdx] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [timeLeft, setTimeLeft] = useState<number>(() =>
     initialState?.initialInterview ? initialState.initialInterview.durationMinutes * 60 : 0,
@@ -116,11 +120,13 @@ export default function InterviewRoom() {
         const completed = (report.questions || [])
           .filter((q) => q.answerText != null)
           .map((q) => ({
+            questionId: q.questionId,
             questionText: q.questionText,
             questionType: q.questionType,
             orderIndex: q.orderIndex,
+            answerText: q.answerText,
             score: q.score,
-            evaluationStatus: q.score != null ? "COMPLETED" : "FAILED",
+            evaluationStatus: q.evaluationStatus ?? (q.score != null ? "COMPLETED" : "FAILED"),
           }));
         setAnsweredItems(completed);
 
@@ -216,11 +222,14 @@ export default function InterviewRoom() {
       setAnsweredItems((prev) => [
         ...prev,
         {
+          questionId: question.id,
           questionText: question.questionText,
           questionType: question.questionType,
           orderIndex: question.orderIndex,
+          answerText: result.answer.answerText,
           score: result.answer.aiScore,
           evaluationStatus: result.answer.evaluationStatus,
+          evaluation: result.answer,
         },
       ]);
       setView("feedback");
@@ -471,6 +480,7 @@ export default function InterviewRoom() {
                 )}
 
                 <EvaluationPanel
+                  provisional
                   data={{
                     score: evaluation.aiScore,
                     feedback: evaluation.aiFeedback,
@@ -480,6 +490,7 @@ export default function InterviewRoom() {
                     improvements: evaluation.improvements,
                     betterExample: evaluation.betterExample,
                     evaluationStatus: evaluation.evaluationStatus,
+                    criteria: evaluation.criteria,
                   }}
                 />
 
@@ -544,25 +555,54 @@ export default function InterviewRoom() {
                     </p>
                   ) : (
                     <ul className="space-y-2">
-                      {answeredItems.map((item, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-start justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 text-xs dark:border-white/10 dark:bg-white/[0.02]"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-semibold text-slate-800 dark:text-slate-200">
-                              Q{item.orderIndex} · {item.questionType.replace(/_/g, " ")}
-                            </p>
-                            <p className="mt-0.5 line-clamp-2 text-slate-500 dark:text-slate-400">
-                              {item.questionText}
-                            </p>
-                          </div>
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                            {item.score != null ? Math.round(item.score) : "Saved"}
-                          </span>
-                        </li>
-                      ))}
+                      {answeredItems.map((item, idx) => {
+                        const isExpanded = expandedLogIdx === idx;
+                        return (
+                          <li
+                            key={item.questionId ?? idx}
+                            className="rounded-xl border border-slate-200/80 bg-slate-50/60 text-xs dark:border-white/10 dark:bg-white/[0.02]"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setExpandedLogIdx(isExpanded ? null : idx)}
+                              aria-expanded={isExpanded}
+                              className="flex w-full items-start justify-between gap-2.5 p-3 text-left transition-colors hover:bg-slate-100/70 dark:hover:bg-white/[0.03]"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-semibold text-slate-800 dark:text-slate-200">
+                                  Q{item.orderIndex} · {item.questionType.replace(/_/g, " ")}
+                                </p>
+                                <p className="mt-0.5 line-clamp-2 text-slate-500 dark:text-slate-400">
+                                  {item.questionText}
+                                </p>
+                              </div>
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                {item.evaluationStatus === "PENDING"
+                                  ? "Pending"
+                                  : item.score != null
+                                    ? Math.round(item.score)
+                                    : "Saved"}
+                              </span>
+                            </button>
+                            {isExpanded && item.answerText && (
+                              <div className="space-y-2 border-t border-slate-200/80 px-3 py-2.5 dark:border-white/10">
+                                <p className="font-semibold uppercase tracking-wider text-[10px] text-slate-400">
+                                  Submitted answer
+                                </p>
+                                <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+                                  {item.answerText}
+                                </p>
+                                {item.evaluation?.aiFeedback && (
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Feedback: {item.evaluation.aiFeedback}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>

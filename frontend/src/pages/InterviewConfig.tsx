@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
+  Compass,
   Clock,
   Layers,
   MessageSquareText,
@@ -20,11 +21,34 @@ import {
   apiGetProfile,
   apiGetVoiceConfig,
   apiStartInterview,
+  apiUpdateProfile,
   extractMessage,
 } from "@/hooks/useAuth";
-import type { InterviewMode, VoiceConfig } from "@/types";
+import type { InterviewMode, Profile, VoiceConfig } from "@/types";
 
 const LEVELS = ["Intern", "Entry", "Mid", "Senior", "Staff", "Principal"];
+const CATEGORIES = [
+  {
+    value: "technical",
+    label: "Technical",
+    subtitle: "Architecture, algorithms, debugging & system trade-offs",
+  },
+  {
+    value: "behavioral",
+    label: "Behavioral",
+    subtitle: "STAR stories, ownership, conflict & team collaboration",
+  },
+  {
+    value: "hr",
+    label: "HR & Culture",
+    subtitle: "Career motivation, values alignment & role expectations",
+  },
+  {
+    value: "balanced",
+    label: "Balanced Mix",
+    subtitle: "Opening intro, technical depth & behavioral follow-ups",
+  },
+];
 const DIFFICULTIES = [
   { value: "Easy", subtitle: "Core concepts & clear structure" },
   { value: "Medium", subtitle: "Practical trade-offs & follow-ups" },
@@ -41,17 +65,38 @@ const ROLE_PRESETS = [
   "Data Analyst",
 ];
 
+type ConfigLocationState = {
+  prefillRole?: string;
+  prefillLevel?: string;
+  prefillDifficulty?: string;
+  prefillFocus?: string;
+} | null;
+
 export default function InterviewConfig() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefill = (location.state as ConfigLocationState) ?? null;
 
-  const [jobRole, setJobRole] = useState("");
+  const [jobRole, setJobRole] = useState(prefill?.prefillRole ?? "");
   const [interviewMode, setInterviewMode] = useState<InterviewMode>("TEXT");
+  const [interviewCategory, setInterviewCategory] = useState(
+    prefill?.prefillFocus && CATEGORIES.some((c) => c.value === prefill.prefillFocus)
+      ? prefill.prefillFocus
+      : "balanced",
+  );
   const [selectedProvider, setSelectedProvider] = useState<string>("gemini-live");
   const [voiceConfig, setVoiceConfig] = useState<VoiceConfig | null>(null);
-  const [experienceLevel, setExperienceLevel] = useState("Mid");
-  const [difficulty, setDifficulty] = useState("Medium");
+  const [experienceLevel, setExperienceLevel] = useState(
+    prefill?.prefillLevel && LEVELS.includes(prefill.prefillLevel) ? prefill.prefillLevel : "Mid",
+  );
+  const [difficulty, setDifficulty] = useState(
+    prefill?.prefillDifficulty && DIFFICULTIES.some((d) => d.value === prefill.prefillDifficulty)
+      ? prefill.prefillDifficulty
+      : "Medium",
+  );
   const [durationMinutes, setDurationMinutes] = useState(30);
   const [maxQuestions, setMaxQuestions] = useState(8);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [profileSkills, setProfileSkills] = useState<string[]>([]);
   const [roleError, setRoleError] = useState("");
   const [error, setError] = useState("");
@@ -62,12 +107,20 @@ export default function InterviewConfig() {
     apiGetProfile()
       .then((p) => {
         if (!active) return;
-        if (p.targetRole) setJobRole((prev) => prev || p.targetRole || "");
-        if (p.experienceLevel && LEVELS.includes(p.experienceLevel)) {
+        setProfile(p);
+        if (p.targetRole && !prefill?.prefillRole) setJobRole((prev) => prev || p.targetRole || "");
+        if (p.experienceLevel && LEVELS.includes(p.experienceLevel) && !prefill?.prefillLevel) {
           setExperienceLevel(p.experienceLevel);
         }
-        if (p.difficulty && DIFFICULTIES.some((d) => d.value === p.difficulty)) {
+        if (p.difficulty && DIFFICULTIES.some((d) => d.value === p.difficulty) && !prefill?.prefillDifficulty) {
           setDifficulty(p.difficulty);
+        }
+        const savedFocus =
+          p.preferences && typeof p.preferences.interviewFocus === "string"
+            ? p.preferences.interviewFocus
+            : null;
+        if (savedFocus && CATEGORIES.some((c) => c.value === savedFocus) && !prefill?.prefillFocus) {
+          setInterviewCategory(savedFocus);
         }
         if (Array.isArray(p.skills)) {
           setProfileSkills(p.skills);
@@ -90,7 +143,7 @@ export default function InterviewConfig() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [prefill?.prefillDifficulty, prefill?.prefillFocus, prefill?.prefillLevel, prefill?.prefillRole]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,6 +159,17 @@ export default function InterviewConfig() {
 
     setSubmitting(true);
     try {
+      // Save interview category focus in documented Profile.preferences when changed
+      if (profile && profile.preferences?.interviewFocus !== interviewCategory) {
+        await apiUpdateProfile({
+          skills: profile.skills ?? [],
+          preferences: {
+            ...(profile.preferences ?? {}),
+            interviewFocus: interviewCategory,
+          },
+        }).catch(() => {});
+      }
+
       const payload = {
         jobRole: trimmedRole,
         experienceLevel,
@@ -361,6 +425,41 @@ export default function InterviewConfig() {
                   })}
                 </div>
               </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <Compass className="h-3.5 w-3.5 text-brand-500" aria-hidden="true" />
+                    Interview category
+                  </span>
+                  <span className="text-[11px] text-slate-400">Saved to your profile focus</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {CATEGORIES.map((cat) => {
+                    const active = interviewCategory === cat.value;
+                    return (
+                      <button
+                        key={cat.value}
+                        type="button"
+                        onClick={() => setInterviewCategory(cat.value)}
+                        className={cn(
+                          "rounded-xl border p-3.5 text-left transition-all",
+                          active
+                            ? "border-brand-500 bg-brand-50/70 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-500/20"
+                            : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-navy-900",
+                        )}
+                      >
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {cat.label}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          {cat.subtitle}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -480,6 +579,10 @@ export default function InterviewConfig() {
                 <dl className="space-y-3 text-sm">
                   <SummaryRow label="Mode" value={interviewMode === "VOICE" ? "Real-Time Voice" : "Text"} />
                   <SummaryRow label="Role" value={jobRole.trim() || "Not set yet"} />
+                  <SummaryRow
+                    label="Category"
+                    value={CATEGORIES.find((c) => c.value === interviewCategory)?.label ?? "Balanced Mix"}
+                  />
                   <SummaryRow label="Experience" value={experienceLevel} />
                   <SummaryRow label="Difficulty" value={difficulty} />
                   <SummaryRow label="Duration" value={`${durationMinutes} minutes`} />

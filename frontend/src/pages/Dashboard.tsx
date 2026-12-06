@@ -3,12 +3,14 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
   BarChart3,
   CheckCircle2,
   ClipboardList,
   Compass,
   PlusCircle,
   Sparkles,
+  Target,
   TrendingUp,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -59,10 +61,44 @@ export default function Dashboard() {
 
   const firstName = (user?.fullName || user?.email || "there").split(" ")[0];
   const totalInterviewsCount = interviews.length;
-  const completedCount = dashboard?.totalInterviews ?? interviews.filter((i) => i.status === "COMPLETED").length;
+  const completedInterviews = interviews.filter((i) => i.status === "COMPLETED");
+  const completedCount = dashboard?.totalInterviews ?? completedInterviews.length;
   const averageScore = dashboard?.averageScore ?? null;
   const avgRating = getScoreRating(averageScore);
   const recentList = interviews.slice(0, 6);
+
+  // Derive strongest real roles/skills strictly from backend data without fabricating scores
+  const highScoringRoles = Array.from(
+    new Set(
+      completedInterviews
+        .filter((i) => i.overallScore != null && i.overallScore >= 75)
+        .map((i) => i.jobRole),
+    ),
+  );
+  const strongestList =
+    dashboard?.strongestSkills && dashboard.strongestSkills.length > 0
+      ? dashboard.strongestSkills
+      : highScoringRoles.length > 0
+        ? highScoringRoles
+        : [];
+
+  // Derive real recommended next step from actual incomplete sessions, lowest score, or profile target
+  const inProgressSession = interviews.find((i) => i.status === "ACTIVE" || i.status === "CREATED");
+  const lowestScored = [...completedInterviews]
+    .filter((i) => i.overallScore != null)
+    .sort((a, b) => (a.overallScore ?? 100) - (b.overallScore ?? 100))[0];
+  const weakAreas = dashboard?.weakSkillAreas ?? [];
+  const recommendedRole = lowestScored?.jobRole || profile?.targetRole || interviews[0]?.jobRole || "Software Engineer";
+  const recommendedDifficulty =
+    lowestScored && (lowestScored.overallScore ?? 100) < 60
+      ? "Medium"
+      : profile?.difficulty || lowestScored?.difficulty || "Medium";
+  const recommendedFocus =
+    weakAreas.some((w) => w.toLowerCase().includes("behavior"))
+      ? "behavioral"
+      : weakAreas.some((w) => w.toLowerCase().includes("technical"))
+        ? "technical"
+        : undefined;
 
   return (
     <AppShell>
@@ -188,8 +224,36 @@ export default function Dashboard() {
                   </CardHeader>
                   <CardContent className="space-y-5">
                     <div>
+                      <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                        <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                        Strongest areas
+                      </h4>
+                      {strongestList.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {strongestList.slice(0, 6).map((skill) => (
+                            <Badge key={skill} variant="success">
+                              {skill.replace(/_/g, " ")}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : profile?.skills && profile.skills.length > 0 && completedCount > 0 ? (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          No scored sessions above 75 yet. Target skills on profile:{" "}
+                          <span className="font-medium text-slate-700 dark:text-slate-200">
+                            {profile.skills.slice(0, 4).join(", ")}
+                          </span>
+                          .
+                        </p>
+                      ) : (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Score 75+ on completed interviews to highlight top strengths.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="border-t border-slate-200/80 pt-4 dark:border-white/10">
                       <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Weak skill areas
+                        Areas requiring improvement
                       </h4>
                       {dashboard && dashboard.weakSkillAreas.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
@@ -212,7 +276,7 @@ export default function Dashboard() {
                       </h4>
                       {dashboard && dashboard.recommendedImprovements.length > 0 ? (
                         <ul className="space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                          {dashboard.recommendedImprovements.slice(0, 5).map((rec, idx) => (
+                          {dashboard.recommendedImprovements.slice(0, 4).map((rec, idx) => (
                             <li key={idx} className="flex items-start gap-2">
                               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
                               <span>{rec}</span>
@@ -228,6 +292,72 @@ export default function Dashboard() {
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Recommended Next Interview Banner */}
+              <Card className="border-brand-200/80 bg-brand-50/40 dark:border-brand-400/20 dark:bg-brand-500/[0.07]">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm">
+                      <Target className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-300">
+                        Recommended next interview
+                      </p>
+                      {inProgressSession ? (
+                        <>
+                          <h3 className="mt-0.5 text-base font-semibold text-slate-900 dark:text-white">
+                            Continue your {inProgressSession.jobRole} session
+                          </h3>
+                          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                            {inProgressSession.experienceLevel} · {inProgressSession.difficulty} ·{" "}
+                            {inProgressSession.answerCount} / {inProgressSession.questionCount} answered
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <h3 className="mt-0.5 text-base font-semibold text-slate-900 dark:text-white">
+                            {recommendedRole} ({recommendedDifficulty})
+                          </h3>
+                          <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                            {lowestScored && lowestScored.overallScore != null
+                              ? `Suggested based on your ${lowestScored.overallScore.toFixed(1)} score in ${lowestScored.jobRole}${weakAreas.length > 0 ? ` and flagged areas (${weakAreas.slice(0, 2).join(", ").replace(/_/g, " ")})` : ""}.`
+                              : "Targeted session pre-filled from your profile and recent practice history."}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {inProgressSession ? (
+                    <Button asChild size="md" className="shrink-0">
+                      <Link
+                        to={
+                          inProgressSession.interviewMode === "VOICE"
+                            ? `/voice-interview/${inProgressSession.id}`
+                            : `/interview/${inProgressSession.id}`
+                        }
+                      >
+                        Resume interview
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button asChild size="md" className="shrink-0">
+                      <Link
+                        to="/configure"
+                        state={{
+                          prefillRole: recommendedRole,
+                          prefillDifficulty: recommendedDifficulty,
+                          prefillFocus: recommendedFocus,
+                        }}
+                      >
+                        Configure session
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              </Card>
 
               {/* Recent Activity */}
               <Card padding="none">

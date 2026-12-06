@@ -43,6 +43,40 @@ describe("EvaluationPanel", () => {
 
     expect(screen.getByText("Answer saved, AI evaluation unavailable")).toBeInTheDocument();
   });
+
+  it("handles PENDING evaluationStatus and renders optional criteria dimensions + provisional badge", () => {
+    const { rerender } = render(
+      <EvaluationPanel
+        data={{
+          score: null,
+          evaluationStatus: "PENDING",
+        }}
+      />,
+    );
+    expect(screen.getByText("Answer recorded — evaluation pending")).toBeInTheDocument();
+
+    rerender(
+      <EvaluationPanel
+        provisional
+        data={{
+          score: 82,
+          feedback: "Clear design walkthrough.",
+          strengths: ["Good partitioning"],
+          improvements: ["Discuss failover"],
+          evaluationStatus: "COMPLETED",
+          criteria: {
+            correctness: 4.5,
+            clarity: 4.0,
+            completeness: 4.0,
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("Provisional feedback · Finalized in report")).toBeInTheDocument();
+    expect(screen.getByText("Evaluation dimensions")).toBeInTheDocument();
+    expect(screen.getByText("Technical correctness")).toBeInTheDocument();
+    expect(screen.getByText("4.5 / 5")).toBeInTheDocument();
+  });
 });
 
 describe("isQuestionFollowUp", () => {

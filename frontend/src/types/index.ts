@@ -90,6 +90,17 @@ export function isQuestionFollowUp(q: Pick<QuestionSummary, "followUp" | "isFoll
 
 export type EvaluationStatus = "PENDING" | "COMPLETED" | "FAILED";
 
+export type EvaluationCriteria = {
+  correctness?: number | null;
+  relevance?: number | null;
+  completeness?: number | null;
+  clarity?: number | null;
+  practical_understanding?: number | null;
+  technicalCorrectness?: number | null;
+  conceptualUnderstanding?: number | null;
+  communicationClarity?: number | null;
+};
+
 export type AnswerResponse = {
   id: string;
   questionId: string;
@@ -103,6 +114,7 @@ export type AnswerResponse = {
   betterExample?: string | null;
   followUpRecommended: boolean;
   evaluationStatus: EvaluationStatus | string;
+  criteria?: EvaluationCriteria | null;
   createdAt: string;
 };
 
@@ -131,6 +143,8 @@ export type QuestionReport = {
   improvements: string[];
   betterExample?: string | null;
   followUp: boolean;
+  evaluationStatus?: EvaluationStatus | string;
+  criteria?: EvaluationCriteria | null;
   createdAt?: string | null;
 };
 
@@ -149,6 +163,8 @@ export type InterviewReport = {
   questions: QuestionReport[];
   weakAreas: string[];
   recommendations: string[];
+  studyTopics?: string[];
+  improvementPlan?: string[];
 };
 
 export type ProgressPoint = {
@@ -164,6 +180,7 @@ export type DashboardResponse = {
   progressOverTime: ProgressPoint[];
   weakSkillAreas: string[];
   recommendedImprovements: string[];
+  strongestSkills?: string[];
 };
 
 export type ApiError = {

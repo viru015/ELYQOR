@@ -117,4 +117,53 @@ describe("InterviewRoom", () => {
     expect(await screen.findByText("Please write an answer before submitting.")).toBeInTheDocument();
     expect(mocks.apiSubmitAnswer).not.toHaveBeenCalled();
   });
+
+  it("handles provisional feedback, follow-up transition, and preserves expandable previous answer log", async () => {
+    mocks.apiSubmitAnswer.mockResolvedValueOnce({
+      answer: {
+        id: "a-1",
+        questionId: "q-1",
+        answerText: "Partitioned PostgreSQL with Redis write-through.",
+        aiScore: 76,
+        aiFeedback: "Strong partitioning overview.",
+        strengths: ["Clear partitioning strategy"],
+        weaknesses: [],
+        missingConcepts: ["Failover RTO"],
+        improvements: ["Specify replication lag targets"],
+        betterExample: "Mention synchronous standby.",
+        followUpRecommended: true,
+        evaluationStatus: "COMPLETED",
+        createdAt: "2026-12-06T07:05:00Z",
+      },
+      nextQuestion: {
+        id: "q-2",
+        questionText: "How would you recover if a primary shard fails mid-write?",
+        questionType: "follow_up",
+        orderIndex: 2,
+        followUp: true,
+      },
+      interviewCompleted: false,
+    });
+
+    renderRoom();
+
+    await screen.findByText("Describe a system you architected.");
+    fireEvent.change(screen.getByLabelText("Your response"), {
+      target: { value: "Partitioned PostgreSQL with Redis write-through." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /submit answer/i }));
+
+    expect(await screen.findByText("Provisional feedback · Finalized in report")).toBeInTheDocument();
+    expect(screen.getByText("Follow-up queued")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /answer follow-up/i }));
+
+    expect(await screen.findByText("How would you recover if a primary shard fails mid-write?")).toBeInTheDocument();
+    expect(screen.getByText("Follow-up")).toBeInTheDocument();
+
+    // Expand previous answer in Question log
+    fireEvent.click(screen.getByRole("button", { name: /Q1 · opening/i }));
+    expect(await screen.findByText("Submitted answer")).toBeInTheDocument();
+    expect(screen.getByText("Partitioned PostgreSQL with Redis write-through.")).toBeInTheDocument();
+  });
 });
