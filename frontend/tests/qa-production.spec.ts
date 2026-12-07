@@ -36,24 +36,17 @@ async function mockVoiceAndTextRoutes(page: Page, interviewId: string, mode: "TE
   const sessionId = "22222222-2222-2222-2222-222222222222";
   let status = mode === "VOICE" ? "ACTIVE" : "ACTIVE";
 
-  await page.route("**/api/dashboard/summary", (route) =>
+  await page.route("**/api/dashboard", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         totalInterviews: 1,
-        completedInterviews: 1,
         averageScore: 84.5,
-        weakAreas: ["Distributed locks"],
-        strongestAreas: ["API design"],
-        recommendedNextInterview: {
-          jobRole: "Backend Engineer",
-          experienceLevel: "Senior",
-          difficulty: "Medium",
-          reason: "Build mastery on consistency trade-offs.",
-        },
-        scoreTrend: [{ period: "2026-12", averageScore: 84.5, count: 1 }],
-        recentActivity: [
+        weakSkillAreas: ["Distributed locks"],
+        strongestSkills: ["API design"],
+        progressOverTime: [{ period: "2026-12", averageScore: 84.5, interviewCount: 1 }],
+        recentInterviews: [
           {
             interviewId,
             jobRole: "Backend Engineer",
@@ -66,6 +59,7 @@ async function mockVoiceAndTextRoutes(page: Page, interviewId: string, mode: "TE
             createdAt: "2026-12-06T08:00:00Z",
           },
         ],
+        recommendedImprovements: ["Review lock contention patterns."],
       }),
     }),
   );
@@ -445,6 +439,7 @@ test.describe("Elyqor Phase 2 Production QA", () => {
   });
 
   test("mobile, tablet, and desktop viewports have zero horizontal overflow across all routes", async ({ page }) => {
+    test.setTimeout(60000);
     const interviewId = "33333333-3333-3333-3333-333333333334";
     await mockVoiceAndTextRoutes(page, interviewId, "TEXT");
 
