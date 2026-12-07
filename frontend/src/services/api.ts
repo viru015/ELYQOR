@@ -2,7 +2,22 @@ import type { AxiosError, AxiosInstance } from "axios";
 import axios from "axios";
 import type { ApiError } from "@/types";
 
-const API_BASE = "/api";
+/**
+ * Resolves the API base URL from VITE_API_BASE while preserving relative `/api`
+ * fallback for local Vite dev server and Docker Nginx proxying.
+ */
+export function resolveApiBase(rawBase?: string): string {
+  const trimmed = typeof rawBase === "string" ? rawBase.trim().replace(/\/+$/, "") : "";
+  if (!trimmed) {
+    return "/api";
+  }
+  if (trimmed === "/api" || trimmed.endsWith("/api")) {
+    return trimmed;
+  }
+  return `${trimmed}/api`;
+}
+
+export const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE);
 
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE,

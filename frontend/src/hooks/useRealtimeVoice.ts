@@ -93,10 +93,44 @@ function base64ToFloat32(b64: string): Float32Array {
 
 const DEFAULT_CONNECT_TIMEOUT_MS = 20000;
 
-export function buildVoiceWebSocketUrl(wsPath: string, token: string): string {
+function normalizeWebSocketOrigin(rawOrigin?: string): string {
+  const trimmed = typeof rawOrigin === "string" ? rawOrigin.trim().replace(/\/+$/, "") : "";
+  if (!trimmed) return "";
+
+  let origin = trimmed.replace(/^http:\/\//i, "ws://").replace(/^https:\/\//i, "wss://");
+  if (origin.endsWith("/ws")) {
+    origin = origin.slice(0, -3).replace(/\/+$/, "");
+  }
+  return origin;
+}
+
+export function buildVoiceWebSocketUrl(
+  wsPath: string,
+  token: string,
+  rawWsBase = import.meta.env.VITE_WS_BASE,
+  rawApiBase = import.meta.env.VITE_API_BASE,
+): string {
+  const basePath = wsPath.startsWith("/") ? wsPath : `/${wsPath}`;
+  const sep = basePath.includes("?") ? "&" : "?";
+  const authQuery = `${sep}token=${encodeURIComponent(token)}`;
+
+  const configuredWs = normalizeWebSocketOrigin(rawWsBase);
+  if (configuredWs) {
+    return `${configuredWs}${basePath}${authQuery}`;
+  }
+
+  const trimmedApi = typeof rawApiBase === "string" ? rawApiBase.trim().replace(/\/+$/, "") : "";
+  if (/^https?:\/\//i.test(trimmedApi)) {
+    const apiOrigin = normalizeWebSocketOrigin(
+      trimmedApi.endsWith("/api") ? trimmedApi.slice(0, -4) : trimmedApi,
+    );
+    if (apiOrigin) {
+      return `${apiOrigin}${basePath}${authQuery}`;
+    }
+  }
+
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const base = wsPath.startsWith("/") ? wsPath : `/${wsPath}`;
-  return `${protocol}//${window.location.host}${base}?token=${encodeURIComponent(token)}`;
+  return `${protocol}//${window.location.host}${basePath}${authQuery}`;
 }
 
 export function useRealtimeVoice({

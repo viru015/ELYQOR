@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useRealtimeVoice } from "@/hooks/useRealtimeVoice";
+import { useRealtimeVoice, buildVoiceWebSocketUrl } from "@/hooks/useRealtimeVoice";
 import type { VoiceSessionResponse } from "@/types";
 
 const mocks = vi.hoisted(() => ({
@@ -348,5 +348,38 @@ describe("useRealtimeVoice startup lifecycle & WebSocket bridge", () => {
       sources[0]!.onended?.();
     });
     expect(result.current.turnState).toBe("listening");
+  });
+});
+
+describe("buildVoiceWebSocketUrl production & local URL normalization", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("uses configured VITE_WS_BASE, normalizes protocols and trailing slashes, and preserves JWT query", () => {
+    expect(
+      buildVoiceWebSocketUrl("/ws/voice/iv-1/sess-1", "jwt token+1", "wss://elyqor.onrender.com/", ""),
+    ).toBe("wss://elyqor.onrender.com/ws/voice/iv-1/sess-1?token=jwt%20token%2B1");
+
+    expect(
+      buildVoiceWebSocketUrl("ws/voice/iv-1/sess-1", "tok", "https://elyqor.onrender.com/ws/", ""),
+    ).toBe("wss://elyqor.onrender.com/ws/voice/iv-1/sess-1?token=tok");
+
+    expect(
+      buildVoiceWebSocketUrl("/ws/voice/iv-1/sess-1?foo=bar", "tok", "http://localhost:8080/", ""),
+    ).toBe("ws://localhost:8080/ws/voice/iv-1/sess-1?foo=bar&token=tok");
+  });
+
+  it("derives WebSocket host from VITE_API_BASE if VITE_WS_BASE is unset, and falls back to same-origin locally", () => {
+    expect(
+      buildVoiceWebSocketUrl("/ws/voice/iv-1/sess-1", "tok", "", "https://elyqor.onrender.com/api/"),
+    ).toBe("wss://elyqor.onrender.com/ws/voice/iv-1/sess-1?token=tok");
+
+    vi.stubEnv("VITE_WS_BASE", "");
+    vi.stubEnv("VITE_API_BASE", "");
+    const expectedProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    expect(buildVoiceWebSocketUrl("/ws/voice/iv-1/sess-1", "tok")).toBe(
+      `${expectedProtocol}//${window.location.host}/ws/voice/iv-1/sess-1?token=tok`,
+    );
   });
 });
