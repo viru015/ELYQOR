@@ -5,8 +5,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -47,6 +49,11 @@ public class GlobalExceptionHandler {
         return build("INVALID_CREDENTIALS", "Invalid email or password", org.springframework.http.HttpStatus.UNAUTHORIZED, request, ex);
     }
 
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> handleAuthenticationException(AuthenticationException ex, jakarta.servlet.http.HttpServletRequest request) {
+        return build("INVALID_CREDENTIALS", "Invalid email or password", org.springframework.http.HttpStatus.UNAUTHORIZED, request, ex);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleSpringAccessDenied(AccessDeniedException ex, jakarta.servlet.http.HttpServletRequest request) {
         return build("ACCESS_DENIED", "Access denied", org.springframework.http.HttpStatus.FORBIDDEN, request, ex);
@@ -70,6 +77,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> handleIllegalArgument(IllegalArgumentException ex, jakarta.servlet.http.HttpServletRequest request) {
         return build("INVALID_REQUEST", ex.getMessage(), org.springframework.http.HttpStatus.BAD_REQUEST, request, ex);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleUnreadableBody(HttpMessageNotReadableException ex, jakarta.servlet.http.HttpServletRequest request) {
+        return build("INVALID_REQUEST", "Malformed request payload", org.springframework.http.HttpStatus.BAD_REQUEST, request, ex);
     }
 
     @ExceptionHandler(Exception.class)

@@ -43,10 +43,11 @@ public class JwtFilter extends OncePerRequestFilter {
         try {
             final String username = jwtUtil.extractUsername(jwt);
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                User user = userRepository.findByEmail(username)
+                User user = userRepository.findByEmailIgnoreCase(username.trim())
                         .orElseThrow(() -> new ServletException("User not found"));
                 if (!user.isActive()) {
-                    filterChain.doFilter(request, response);
+                    SecurityContextHolder.clearContext();
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "User account is inactive.");
                     return;
                 }
                 UserDetails userDetails = org.springframework.security.core.userdetails.User
@@ -63,10 +64,16 @@ public class JwtFilter extends OncePerRequestFilter {
                             userDetails, null, userDetails.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
+                } else {
+                    SecurityContextHolder.clearContext();
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or expired token.");
+                    return;
                 }
             }
         } catch (Exception e) {
             SecurityContextHolder.clearContext();
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or expired token.");
+            return;
         }
         filterChain.doFilter(request, response);
     }
