@@ -526,7 +526,7 @@ export default function Landing() {
             <Button size="lg" asChild>
               <Link to={user ? "/configure" : "/register"}>
                 <Target className="h-4 w-4" aria-hidden="true" />
-                {user ? "Launch practice session" : "Create free account"}
+                {user ? "Launch practice session" : "Continue with Google"}
               </Link>
             </Button>
           </div>

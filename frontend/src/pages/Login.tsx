@@ -181,12 +181,12 @@ export default function Login() {
             />
 
             <p className="mt-6 text-center text-sm text-ink-500 dark:text-slate-400">
-              Don&apos;t have an account?{" "}
+              New to Elyqor?{" "}
               <Link
                 to="/register"
                 className="font-semibold text-brand-600 hover:underline dark:text-brand-300"
               >
-                Create one free
+                Create an account with Google
               </Link>
             </p>
           </Card>
