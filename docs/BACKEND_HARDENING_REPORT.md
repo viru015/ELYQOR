@@ -1,6 +1,6 @@
-# MockMate Backend Hardening Report
+# Elyqor Backend Hardening Report
 
-**Branch:** `feature/hermes-backend`  
+**Component:** Backend API  
 **Commit:** `5ff0d51` → `a1b2c3d` (pending commit)  
 **Date:** December 6, 2026 (IST, UTC+05:30)  
 **Backend:** Java 21, Spring Boot 3.3.5, PostgreSQL 15, Flyway  
@@ -11,10 +11,10 @@
 ## 1. Summary
 
 This report documents backend hardening and production-readiness work performed on
-MockMate, including actuator health fixes, rate limiting, JWT security,
+Elyqor, including actuator health fixes, rate limiting, JWT security,
 Testcontainers investigation, database reliability review, and security review.
 
-All changes are on `feature/hermes-backend`. No frontend files were modified.
+Scope: backend service only. No frontend files were modified.
 
 ---
 
@@ -270,7 +270,7 @@ daemon from Maven JVM on Windows host.
 | `RATE_LIMIT_AI_MAX` | `30` | Max AI requests per window |
 | `RATE_LIMIT_AI_WINDOW` | `60` | AI window in seconds |
 | `AI_INTERNAL_KEY` | `dev-internal-key-change-me` | Internal service authentication key |
-| `AI_PROVIDER` | `mock` | AI provider (`mock` or `openai-compatible`) |
+| `AI_PROVIDER` | `mock` | AI provider (`mock` or external provider) |
 
 ---
 
@@ -296,7 +296,7 @@ production deployment:
 - [ ] Enable rate limiting in production with appropriate limits
 - [ ] Restrict `management.endpoint.health.show-details` (currently `always`)
 - [ ] Configure distributed rate limiting (Redis) for multi-instance deployments
-- [ ] Obtain real AI provider credentials if OpenAI integration is needed
+- [ ] Configure external AI provider credentials when live evaluation is needed
 - [ ] Enable the TCP Docker endpoint or run tests on a Linux host for
   Testcontainers integration tests
 - [ ] Review CORS origins for production domains
@@ -305,7 +305,7 @@ production deployment:
 
 ## 9. Commit Summary
 
-**Branch:** `feature/hermes-backend`  
+**Scope:** Backend hardening updates  
 **Commit:** (pending)  
 **Files changed:** 14 files modified, 5 new files
 
@@ -332,7 +332,7 @@ production deployment:
 
 ## 10. Conclusion
 
-The MockMate backend is now hardened with:
+The Elyqor backend is now hardened with:
 - Working actuator health endpoint (db + aiService indicators)
 - Rate limiting on auth and AI endpoints
 - JWT security validation (weak secret rejected in production)
