@@ -20,8 +20,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
+        String normalized = email != null ? email.trim() : "";
+        User user = userRepository.findByEmailIgnoreCase(normalized)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + normalized));
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
                 .password(user.getPasswordHash() != null ? user.getPasswordHash() : "")

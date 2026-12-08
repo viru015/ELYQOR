@@ -1,7 +1,7 @@
-# MockMate Backend Verification Report
+# Elyqor Backend Verification Report
 
-**Branch:** `feature/hermes-backend`  
-**Commit:** `106d922` (docs: add API contract for Antigravity frontend coordination)  
+**Component:** Backend API  
+**Baseline:** `docs/API_CONTRACT.md`  
 **Date:** December 6, 2026 (IST, UTC+05:30)  
 **Backend:** Java 21, Spring Boot 3.3.5, PostgreSQL 15, Flyway  
 **AI Service:** Python 3.11, FastAPI (Mock provider)
@@ -94,8 +94,7 @@ The following fixes were already present in the working tree:
 ## 3. API Contract
 
 **Document:** `docs/API_CONTRACT.md`  
-**Commit:** `106d922`  
-**Branch:** `feature/hermes-backend`
+**Status:** Baseline contract documented
 
 The API contract documents all 12 endpoints across 5 resource groups:
 
@@ -109,7 +108,7 @@ The API contract documents all 12 endpoints across 5 resource groups:
 
 Each endpoint includes: HTTP method, URL, auth requirement, request/response JSON, error responses, data types, validation rules, status codes, and example request/response.
 
-The contract is stable — no breaking changes were made. The frontend agent (Antigravity) can implement the entire application using this document without guessing.
+The contract is stable — no breaking changes were made. Frontend integrations can rely directly on this specification.
 
 ---
 
@@ -168,7 +167,7 @@ All 11 AI service tests pass (`python -m pytest tests/ -v`):
 
 **Internal authentication:** `X-Internal-Key` header validated against `AI_INTERNAL_KEY` env var. Backend sends this header on all AI service calls.
 
-**OpenAI-compatible provider:** Available via env vars (`AI_PROVIDER=openai-compatible`, `AI_BASE_URL`, `AI_API_KEY`) but not tested — no real credentials available.
+**External AI provider:** Configurable via env vars (`AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`) and skipped in offline tests when unconfigured.
 
 **AI credentials never reach frontend:** Backend calls AI service server-side only.
 
@@ -235,14 +234,11 @@ All 11 AI service tests pass (`python -m pytest tests/ -v`):
 
 ---
 
-## 8. API Contract Commit
+## 8. API Contract Publication
 
-**Hash:** `106d922`  
-**Message:** `docs: add API contract for Antigravity frontend coordination`  
-**Branch:** `feature/hermes-backend`  
-**File:** `docs/API_CONTRACT.md` (612 lines)
+**File:** `docs/API_CONTRACT.md`
 
-The frontend agent (Antigravity) should read `docs/API_CONTRACT.md` before implementing frontend changes. The contract is backward-compatible and stable.
+Frontend integrations should reference `docs/API_CONTRACT.md` as the source of truth; the contract is backward-compatible and stable.
 
 ---
 
@@ -269,19 +265,18 @@ The frontend agent (Antigravity) should read `docs/API_CONTRACT.md` before imple
 
 **Backend:**
 ```powershell
-cd C:\Users\VIRU\MockMate\backend
-C:\Users\VIRU\apache-maven-3.9.9\bin\mvn.cmd clean test
+cd backend
+mvn clean test
 ```
 
 **AI service:**
 ```powershell
-cd C:\Users\VIRU\MockMate\ai-service
+cd ai-service
 python -m pytest tests/ -v
 ```
 
 **Docker:**
 ```powershell
-cd C:\Users\VIRU\MockMate
 docker compose up --build
 docker compose ps
 docker compose logs --tail=100
@@ -315,7 +310,7 @@ curl -X GET http://localhost/api/dashboard -H "Authorization: Bearer <token>"
 
 ## 11. Conclusion
 
-The MockMate backend is **functionally complete and verified** for the MVP interview lifecycle:
+The Elyqor backend is **functionally complete and verified** for the MVP interview lifecycle:
 
 - ✅ Registration/login with JWT + BCrypt
 - ✅ Profile get/update

@@ -1,7 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "path";
 import fs from "fs";
-import crypto from "crypto";
 
 const SCREENSHOT_DIR =
   process.env.SCREENSHOT_DIR ||
@@ -34,31 +33,66 @@ function attachNetworkAndConsoleGuards(page: Page) {
 }
 
 test.describe("Elyqor Redesign Full Integration, Themes & Responsive Verification", () => {
-  test("all authenticated pages work end-to-end with zero console or HTTP errors", async ({ page }) => {
-    test.setTimeout(180000);
+  test("public landing, Google-only register, and login UI render cleanly with zero console or HTTP errors", async ({ page }) => {
     ensureDir(SCREENSHOT_DIR);
     const guards = attachNetworkAndConsoleGuards(page);
 
-    const email = `redesign-${crypto.randomUUID().slice(0, 8)}@test.com`;
-    const password = "password123";
-    const fullName = "Alex Morgan";
-
-    // 1. Landing Page (Desktop 1440x900)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("h1")).toContainText("Prepare smarter.");
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01-landing-desktop.png"), fullPage: true });
 
-    // 2. Register
     await page.goto("/register", { waitUntil: "networkidle" });
-    await page.fill('input[id="fullName"]', fullName);
-    await page.fill('input[id="email"]', email);
-    await page.fill('input[id="password"]', password);
+    await expect(page.getByText("Create your Elyqor account securely with Google.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(page.locator('input[id="fullName"]')).toHaveCount(0);
+    await expect(page.locator('input[id="email"]')).toHaveCount(0);
+    await expect(page.locator('input[id="password"]')).toHaveCount(0);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02-register-desktop.png"), fullPage: true });
+
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await page.fill('input[id="password"]', "SamplePass123!");
     await page.click("button[aria-label='Show password']");
     await expect(page.locator('input[id="password"]')).toHaveAttribute("type", "text");
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create an account with Google" })).toHaveAttribute("href", "/register");
+
+    expect(guards.pageErrors, `Uncaught page errors: ${guards.pageErrors.join("; ")}`).toEqual([]);
+    expect(guards.consoleErrors, `Console errors: ${guards.consoleErrors.join("; ")}`).toEqual([]);
+    expect(guards.failedRequests, `Failed HTTP requests: ${guards.failedRequests.join("; ")}`).toEqual([]);
+  });
+
+  test("all authenticated pages work end-to-end with zero console or HTTP errors", async ({ page }) => {
+    const email = process.env.E2E_EMAIL;
+    const password = process.env.E2E_PASSWORD;
+    test.skip(
+      !email || !password,
+      "Set E2E_EMAIL and E2E_PASSWORD for live authenticated redesign verification while email/password registration is disabled.",
+    );
+
+    test.setTimeout(180000);
+    ensureDir(SCREENSHOT_DIR);
+    const guards = attachNetworkAndConsoleGuards(page);
+
+    // 1. Landing Page & Google-only Register Page (Desktop 1440x900)
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("h1")).toContainText("Prepare smarter.");
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01-landing-desktop.png"), fullPage: true });
+
+    await page.goto("/register", { waitUntil: "networkidle" });
+    await expect(page.getByText("Create your Elyqor account securely with Google.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02-register-desktop.png"), fullPage: true });
+
+    // 2. Existing-user Login
+    await page.goto("/login", { waitUntil: "networkidle" });
+    await page.fill('input[id="email"]', email!);
+    await page.fill('input[id="password"]', password!);
+    await page.click("button[aria-label='Show password']");
+    await expect(page.locator('input[id="password"]')).toHaveAttribute("type", "text");
     await page.click("button[type=submit]");
-    await page.waitForURL("/configure", { timeout: 15000 });
+    await page.waitForURL(/\/dashboard|\/configure/, { timeout: 15000 });
 
     // 3. Profile update & persistence
     await page.goto("/profile", { waitUntil: "networkidle" });
@@ -172,8 +206,8 @@ test.describe("Elyqor Redesign Full Integration, Themes & Responsive Verificatio
     await page.click("button[aria-label='Sign out']");
     await page.waitForURL(/\/login|\//, { timeout: 10000 });
     await page.goto("/login", { waitUntil: "networkidle" });
-    await page.fill('input[id="email"]', email);
-    await page.fill('input[id="password"]', password);
+    await page.fill('input[id="email"]', email!);
+    await page.fill('input[id="password"]', password!);
     await page.click("button[type=submit]");
     await page.waitForURL("/dashboard", { timeout: 15000 });
 

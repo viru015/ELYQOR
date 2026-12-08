@@ -1,5 +1,6 @@
 import type { AxiosError, AxiosInstance } from "axios";
 import axios from "axios";
+import { scrubInternalTechTerms } from "@/lib/voiceLabels";
 import type { ApiError } from "@/types";
 
 /**
@@ -57,14 +58,7 @@ function cleanBackendMessage(raw: string): string {
   // Strip Spring ResponseStatusException prefixes like `404 NOT_FOUND "..."` cleanly
   const quoted = trimmed.match(/^\d{3}\s+[A-Z0-9_]+\s+"?([^"]+)"?$/);
   const candidate = quoted?.[1]?.trim() || trimmed;
-  if (
-    /(^|\s)(java\.|org\.springframework\.|org\.hibernate\.|PSQLException|SQL \[|PreparedStatementCallback)/i.test(
-      candidate,
-    )
-  ) {
-    return "An unexpected server error occurred. Please try again.";
-  }
-  return candidate;
+  return scrubInternalTechTerms(candidate);
 }
 
 export function extractMessage(err: unknown): string {

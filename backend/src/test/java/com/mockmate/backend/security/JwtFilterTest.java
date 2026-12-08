@@ -94,7 +94,7 @@ class JwtFilterTest {
         user.setActive(true);
         user.setRole("USER");
 
-        when(userRepository.findByEmail("user@example.com")).thenReturn(
+        when(userRepository.findByEmailIgnoreCase("user@example.com")).thenReturn(
                 java.util.Optional.of(user));
         when(jwtUtil.isTokenValid(org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.any())).thenReturn(true);
@@ -123,7 +123,7 @@ class JwtFilterTest {
         user.setActive(false);
         user.setRole("USER");
 
-        when(userRepository.findByEmail("inactive@example.com")).thenReturn(
+        when(userRepository.findByEmailIgnoreCase("inactive@example.com")).thenReturn(
                 java.util.Optional.of(user));
 
         filter.doFilterInternal(request, response, filterChain);

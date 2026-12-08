@@ -102,4 +102,30 @@ describe("useLocalCamera", () => {
     expect(result.current.stream).toBeNull();
     expect(result.current.error).toContain("disconnected");
   });
+
+  it("turns off camera cleanly without making any network/fetch/WebSocket transmissions", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const fake = createFakeVideoStream();
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockResolvedValue(fake.stream) },
+    });
+
+    const { result } = renderHook(() => useLocalCamera({ autoStart: false }));
+    await act(async () => {
+      await result.current.startCamera();
+    });
+    expect(result.current.status).toBe("active");
+
+    act(() => {
+      result.current.stopCamera();
+    });
+
+    expect(result.current.status).toBe("off");
+    expect(result.current.stream).toBeNull();
+    expect(fake.track.stop).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });

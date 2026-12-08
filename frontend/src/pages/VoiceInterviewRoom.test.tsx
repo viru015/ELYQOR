@@ -172,11 +172,14 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
     mocks.connect.mockResolvedValue(true);
   });
 
-  it("renders active provider badge, voice studio controls, speaking state, waveforms, and live captions toggle", async () => {
+  it("renders active engine badge, voice studio controls, speaking state, waveforms, and live captions toggle", async () => {
     renderRoom();
 
     expect(await screen.findByText("Elyqor AI Interviewer")).toBeInTheDocument();
-    expect(screen.getByText("Gemini Live API (Free Tier)")).toBeInTheDocument();
+    expect(screen.getByText("Live Voice Interview")).toBeInTheDocument();
+    expect(screen.queryByText(/Gemini/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Free Tier/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/gemini-2\.5-flash/i)).not.toBeInTheDocument();
     expect(screen.getByText("AI Interviewer is speaking...")).toBeInTheDocument();
     expect(screen.getByLabelText("AI interviewer audio waveform")).toBeInTheDocument();
     expect(screen.getByLabelText("Candidate microphone waveform")).toBeInTheDocument();
@@ -234,6 +237,8 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
     renderRoom();
 
     expect(await screen.findByText("Voice connection interrupted")).toBeInTheDocument();
+    expect(screen.getByText("Voice session notice")).toBeInTheDocument();
+    expect(screen.queryByText(/Gemini Live/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry start/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /switch to text mode/i })).toBeInTheDocument();
   });
@@ -284,7 +289,7 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
     });
   });
 
-  it("keeps dialog open and shows actionable error (without misleading Voice provider notice) on completion failure, even if disconnect throws", async () => {
+  it("keeps dialog open and shows actionable error (without misleading Voice session notice) on completion failure, even if disconnect throws", async () => {
     mocks.hookState.connectionState = "idle";
     mocks.hookState.turnState = "idle";
     mocks.disconnect.mockRejectedValue(new Error("WebSocket close error"));
@@ -307,8 +312,8 @@ describe("VoiceInterviewRoom (mocked WebSocket bridge)", () => {
     });
 
     expect(mocks.navigate).not.toHaveBeenCalled();
-    expect(screen.queryByText("Voice provider notice")).not.toBeInTheDocument();
-    expect(screen.queryByText("Free-tier quota reached")).not.toBeInTheDocument();
+    expect(screen.queryByText("Voice session notice")).not.toBeInTheDocument();
+    expect(screen.queryByText("Service limit reached")).not.toBeInTheDocument();
   });
 
   it("synchronizes AI speaking orb state and renders local camera preview", async () => {

@@ -188,4 +188,24 @@ describe("api helpers", () => {
     });
     expect("isFinal" in completeCall[1].entries[0]).toBe(false);
   });
+
+  it("discards expired JWT tokens on AuthProvider initialization", () => {
+    const pastExp = Math.floor(Date.now() / 1000) - 120;
+    const payloadB64 = btoa(JSON.stringify({ sub: "a@b.c", exp: pastExp }))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+    const expiredJwt = `eyJhbGciOiJIUzI1NiJ9.${payloadB64}.sig`;
+
+    localStorage.setItem("mockmate_token", expiredJwt);
+    localStorage.setItem(
+      "mockmate_user",
+      JSON.stringify({ id: "u1", email: "a@b.c", fullName: "A", role: "USER" }),
+    );
+
+    renderWithAuth();
+    expect(screen.queryByTestId("user")).toBeNull();
+    expect(localStorage.getItem("mockmate_token")).toBeNull();
+    expect(localStorage.getItem("mockmate_user")).toBeNull();
+  });
 });

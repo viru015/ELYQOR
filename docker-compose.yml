@@ -38,7 +38,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       GOOGLE_ALLOWED_REDIRECT_URIS: ${GOOGLE_ALLOWED_REDIRECT_URIS:-http://localhost/login,http://localhost/register,http://localhost:5173/login,http://localhost:5173/register}
-      # Voice interview configuration (Gemini Live API - server-side only)
+      # Voice interview configuration (server-side only)
       VOICE_PROVIDER: ${VOICE_PROVIDER:-gemini-live}
       VOICE_ALLOW_LOCAL_FALLBACK: ${VOICE_ALLOW_LOCAL_FALLBACK:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -64,9 +64,7 @@ services:
     environment:
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       AI_INTERNAL_KEY: dev-internal-key-change-me
-      # NVIDIA Nemotron provider configuration (set AI_PROVIDER=nvidia to use)
-      # Obtain a free API key at https://build.nvidia.com/
-      # Default model: nvidia/nemotron-3.5-super-vl-120b-a12b (Nemotron 3.5 Super VL)
+      # Optional external text AI provider configuration
       NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
       NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
       NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-3.5-super-vl-120b-a12b}

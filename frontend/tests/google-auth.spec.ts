@@ -13,6 +13,14 @@ test.describe("Elyqor Google Sign-In UI & OAuth Callback Flows", () => {
       for (const route of ["/login", "/register"]) {
         await page.goto(route, { waitUntil: "networkidle" });
         await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+        if (route === "/register") {
+          await expect(page.getByText("Create your Elyqor account securely with Google.")).toBeVisible();
+          await expect(page.locator('input[id="email"]')).toHaveCount(0);
+          await expect(page.locator('input[id="password"]')).toHaveCount(0);
+        } else {
+          await expect(page.locator('input[id="email"]')).toBeVisible();
+          await expect(page.locator('input[id="password"]')).toBeVisible();
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
         expect(overflow, `Overflow on ${route} at ${vp.width}x${vp.height}`).toBe(false);
       }

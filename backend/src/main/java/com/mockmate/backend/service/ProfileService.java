@@ -28,7 +28,7 @@ public class ProfileService {
         this.objectMapper = objectMapper;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ProfileDto.ProfileResponse getProfile(User user) {
         Profile profile = profileRepository.findByUserId(user.getId())
                 .orElseGet(() -> {

@@ -4,6 +4,7 @@ import com.mockmate.backend.security.ratelimit.RateLimitFilter;
 import com.mockmate.backend.security.ratelimit.RateLimitProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -67,9 +68,12 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((req, res, authEx) ->
+                                res.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/api/actuator/health", "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/ws/voice/**").permitAll()
                         .anyRequest().authenticated()
                 )
@@ -112,6 +116,6 @@ public class SecurityConfig {
         if (!result.contains("http://localhost")) {
             result.add("http://localhost");
         }
-        return result;
+        return List.copyOf(result);
     }
 }

@@ -66,6 +66,6 @@ class ActuatorHealthEndpointTest {
     void protectedApiEndpointsRequireAuthentication() throws Exception {
         when(aiClient.isHealthy()).thenReturn(true);
         mockMvc.perform(MockMvcRequestBuilders.get("/api/interviews"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

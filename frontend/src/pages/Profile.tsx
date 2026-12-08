@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Briefcase,
@@ -55,6 +55,7 @@ export default function Profile() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -109,7 +110,8 @@ export default function Profile() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (savingRef.current || saving) return;
+    savingRef.current = true;
     setError("");
     setSaved(false);
     setSaving(true);
@@ -142,6 +144,7 @@ export default function Profile() {
     } catch (err) {
       setError(extractMessage(err));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -443,7 +446,7 @@ export default function Profile() {
               )}
             </div>
             <Button type="submit" loading={saving} size="lg">
-              <Save className="h-4 w-4" aria-hidden="true" />
+              {!saving && <Save className="h-4 w-4" aria-hidden="true" />}
               {saving ? "Saving..." : "Save preferences"}
             </Button>
           </div>

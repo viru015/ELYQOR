@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Captions,
   Clock,
-  Loader2,
   MessageSquareText,
   Mic,
   MicOff,
@@ -20,10 +19,12 @@ import { AiSpeakingOrb } from "@/components/voice/AiSpeakingOrb";
 import { Button, cn } from "@/components/ui/Button";
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/Dialog";
+import { Spinner } from "@/components/ui/Spinner";
 import { ErrorBanner, PageLoader } from "@/components/ui/States";
 import { AudioWaveform } from "@/components/voice/AudioWaveform";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalCamera } from "@/hooks/useLocalCamera";
+import { getVoiceEngineLabel, sanitizeVoiceStatusReason, scrubInternalTechTerms } from "@/lib/voiceLabels";
 import {
   apiCompleteVoiceSession,
   apiCreateVoiceSession,
@@ -141,8 +142,8 @@ export default function VoiceInterviewRoom() {
     onServerError: (msg, isQuota) => {
       toast({
         type: "error",
-        title: isQuota ? "Free-tier quota reached" : "Voice session notice",
-        description: msg,
+        title: isQuota ? "Service limit reached" : "Voice session notice",
+        description: scrubInternalTechTerms(msg),
       });
     },
   });
@@ -201,7 +202,16 @@ export default function VoiceInterviewRoom() {
 
   const startOrReconnectVoice = useCallback(
     async (isReconnect = false) => {
-      if (!id || startingRef.current || completing) return;
+      if (
+        !id ||
+        startingRef.current ||
+        completingRef.current ||
+        completing ||
+        voice.connectionState === "connecting" ||
+        voice.connectionState === "reconnecting"
+      ) {
+        return;
+      }
       startingRef.current = true;
       setStarting(true);
       setPageError("");
@@ -258,7 +268,6 @@ export default function VoiceInterviewRoom() {
         navigate(`/completion/${id}`, { replace: true });
       } catch (err) {
         setCompletionError(extractMessage(err));
-      } finally {
         completingRef.current = false;
         setCompleting(false);
       }
@@ -342,11 +351,9 @@ export default function VoiceInterviewRoom() {
   const combinedError = pageError || voice.error;
 
   const activeProviderMeta = voiceConfig?.providers?.[selectedProvider];
-  const providerDisplayName =
-    session?.providerDisplayName ??
-    activeProviderMeta?.displayName ??
-    voiceConfig?.providerDisplayName ??
-    selectedProvider;
+  const voiceEngineLabel = getVoiceEngineLabel(session?.provider ?? selectedProvider);
+  const isConnectingVoice =
+    starting || voice.connectionState === "connecting" || voice.connectionState === "reconnecting";
   const availableVoices = activeProviderMeta?.supportedVoices?.length
     ? activeProviderMeta.supportedVoices
     : voiceConfig?.supportedVoices?.length
@@ -366,7 +373,7 @@ export default function VoiceInterviewRoom() {
             <div className="hidden min-w-0 sm:block">
               <p className="truncate text-sm font-semibold text-white">{interview.jobRole}</p>
               <p className="text-[11px] text-slate-300">
-                {interview.experienceLevel} · {interview.difficulty} · {providerDisplayName}
+                {interview.experienceLevel} · {interview.difficulty} · {voiceEngineLabel}
               </p>
             </div>
           </div>
@@ -433,13 +440,8 @@ export default function VoiceInterviewRoom() {
               )}
               {micMeta.label}
             </Badge>
-            <Badge variant="primary">{providerDisplayName}</Badge>
-            {session?.fallbackActivated && <Badge variant="warning">Local Fallback Active</Badge>}
-            {(session?.model || activeProviderMeta?.model) && (
-              <Badge variant="navy" className="font-mono text-[11px]">
-                {session?.model || activeProviderMeta?.model}
-              </Badge>
-            )}
+            <Badge variant="primary">{voiceEngineLabel}</Badge>
+            {session?.fallbackActivated && <Badge variant="warning">Backup Engine Active</Badge>}
           </div>
 
           {voice.audioAutoplayBlocked && voice.connectionState === "connected" && (
@@ -490,9 +492,9 @@ export default function VoiceInterviewRoom() {
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
                   <div>
                     <p className="font-semibold">
-                      {voice.quotaExceeded ? "Free-tier quota reached" : "Voice provider notice"}
+                      {voice.quotaExceeded ? "Service limit reached" : "Voice session notice"}
                     </p>
-                    <p className="mt-0.5 text-xs text-red-200">{combinedError}</p>
+                    <p className="mt-0.5 text-xs text-red-200">{scrubInternalTechTerms(combinedError)}</p>
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
@@ -500,11 +502,11 @@ export default function VoiceInterviewRoom() {
                     size="sm"
                     variant="outline"
                     onClick={() => startOrReconnectVoice(true)}
-                    loading={starting}
+                    loading={isConnectingVoice}
                     className="border-white/20 bg-white/10 text-white hover:bg-white/20"
                   >
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Retry
+                    {!isConnectingVoice && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {isConnectingVoice ? "Retrying..." : "Retry"}
                   </Button>
                   <Button size="sm" variant="secondary" asChild>
                     <Link to="/configure">
@@ -526,6 +528,7 @@ export default function VoiceInterviewRoom() {
                 aiAudioLevel={voice.aiAudioLevel}
                 micAudioLevel={voice.micAudioLevel}
                 isMuted={voice.isMuted}
+                getLiveAudioLevels={voice.getLiveAudioLevels}
               />
 
             <h1 className="mt-6 text-xl font-bold text-white sm:text-2xl">
@@ -580,13 +583,13 @@ export default function VoiceInterviewRoom() {
             {voice.connectionState === "idle" && (
               <div className="mt-8 space-y-4">
                 <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-300">
-                  Using zero-cost provider: <strong className="text-white">{providerDisplayName}</strong>.
+                  AI engine: <strong className="text-white">{voiceEngineLabel}</strong>.
                   When you start, your browser will connect to the voice session, initialize audio, and the AI interviewer will greet you.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   {voiceConfig?.providers && (
                     <select
-                      aria-label="Voice provider"
+                      aria-label="AI engine"
                       value={selectedProvider}
                       onChange={(e) => {
                         const nextProv = e.target.value;
@@ -598,7 +601,7 @@ export default function VoiceInterviewRoom() {
                     >
                       {Object.values(voiceConfig.providers).map((p) => (
                         <option key={p.providerId} value={p.providerId}>
-                          {p.displayName} {p.available ? "(Ready)" : "(Unavailable)"}
+                          {getVoiceEngineLabel(p.providerId)} {p.available ? "(Ready)" : "(Unavailable)"}
                         </option>
                       ))}
                     </select>
@@ -617,14 +620,17 @@ export default function VoiceInterviewRoom() {
                     ))}
                   </select>
 
-                  <Button size="lg" onClick={() => startOrReconnectVoice(false)} loading={starting}>
-                    {starting ? "Connecting voice..." : "Start voice interview"}
+                  <Button size="lg" onClick={() => startOrReconnectVoice(false)} loading={isConnectingVoice}>
+                    {isConnectingVoice ? "Connecting voice..." : "Start voice interview"}
                   </Button>
                 </div>
 
                 {activeProviderMeta && !activeProviderMeta.available && (
                   <p className="mx-auto max-w-lg rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
-                    {activeProviderMeta.statusReason}{" "}
+                    {sanitizeVoiceStatusReason(activeProviderMeta.statusReason, {
+                      available: activeProviderMeta.available,
+                      quotaExceeded: activeProviderMeta.quotaExceeded,
+                    })}{" "}
                     <Link to="/configure" className="underline font-semibold">
                       Use Text Interview mode instead
                     </Link>
@@ -637,8 +643,8 @@ export default function VoiceInterviewRoom() {
             {(voice.connectionState === "connecting" || voice.connectionState === "reconnecting") && (
               <div className="mt-8 flex flex-col items-center gap-3">
                 <p className="inline-flex items-center gap-2 text-xs text-slate-300">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-300" aria-hidden="true" />
-                  Initializing {providerDisplayName} and verifying audio readiness...
+                  <Spinner size="xs" className="text-brand-300" />
+                  Initializing {voiceEngineLabel} and verifying audio readiness...
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button
@@ -798,10 +804,10 @@ export default function VoiceInterviewRoom() {
               type="button"
               variant="secondary"
               onClick={() => startOrReconnectVoice(Boolean(session))}
-              loading={starting}
+              loading={isConnectingVoice}
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              {session ? "Reconnect" : "Retry start"}
+              {!isConnectingVoice && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+              {isConnectingVoice ? "Connecting..." : session ? "Reconnect" : "Retry start"}
             </Button>
           )}
 
@@ -813,7 +819,7 @@ export default function VoiceInterviewRoom() {
           >
             {completing ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Spinner size="sm" />
                 Evaluating...
               </>
             ) : (
