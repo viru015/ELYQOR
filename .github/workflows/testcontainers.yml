@@ -2,9 +2,9 @@ name: Testcontainers Integration Tests
 
 on:
   push:
-    branches: [integration/cofounder-release, hermes/backend-qa, hermes/elyqor-branding-integration]
+    branches: [integration/cofounder-release, hermes/backend-qa, main]
   pull_request:
-    branches: [integration/cofounder-release, hermes/elyqor-branding-integration]
+    branches: [integration/cofounder-release, main]
 
 jobs:
   testcontainers:
