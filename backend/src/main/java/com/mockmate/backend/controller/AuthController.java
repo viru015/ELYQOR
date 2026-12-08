@@ -20,7 +20,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthDto.AuthResponse> register(@Valid @RequestBody AuthDto.RegisterRequest request) {
+    public ResponseEntity<AuthDto.AuthResponse> register(@RequestBody(required = false) AuthDto.RegisterRequest request) {
         return ResponseEntity.ok(userService.register(request));
     }
 

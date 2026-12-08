@@ -43,26 +43,16 @@ class UserServiceTest {
     }
 
     @Test
-    void registerSuccess() {
-        when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
-        when(passwordEncoder.encode("password123")).thenReturn("hashed");
-        User saved = new User("alice@example.com", "hashed", "Alice");
-        saved.setId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
-        when(userRepository.save(any(User.class))).thenReturn(saved);
-        when(jwtService.generateToken(any())).thenReturn("token-abc");
-
-        AuthDto.AuthResponse res = userService.register(request);
-
-        assertThat(res.getToken()).isEqualTo("token-abc");
-        assertThat(res.getEmail()).isEqualTo("alice@example.com");
-        verify(userRepository).save(any(User.class));
-    }
-
-    @Test
-    void registerDuplicateEmail() {
-        when(userRepository.existsByEmail("alice@example.com")).thenReturn(true);
+    void registerIsTemporarilyDisabledAndCreatesNoUser() {
         assertThatThrownBy(() -> userService.register(request))
-                .isInstanceOf(com.mockmate.backend.exception.BusinessException.class);
+                .isInstanceOf(com.mockmate.backend.exception.BusinessException.class)
+                .satisfies(ex -> {
+                    var be = (com.mockmate.backend.exception.BusinessException) ex;
+                    assertThat(be.getStatusCode()).isEqualTo(org.springframework.http.HttpStatus.FORBIDDEN);
+                    assertThat(be.getErrorCode()).isEqualTo("REGISTRATION_DISABLED");
+                    assertThat(be.getReason()).containsIgnoringCase("Google");
+                });
+        verifyNoInteractions(userRepository, passwordEncoder, authenticationManager, jwtService);
     }
 
     @Test
@@ -78,5 +68,45 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.login(loginReq))
                 .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class);
         verify(authenticationManager, never()).authenticate(any());
+    }
+
+    @Test
+    void passwordLoginTrimsAndLooksUpEmailCaseInsensitively() {
+        User existing = new User("alice@example.com", "hashed", "Alice");
+        existing.setId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+        existing.setActive(true);
+
+        when(userRepository.findByEmailIgnoreCase("Alice@Example.com")).thenReturn(Optional.of(existing));
+        when(jwtService.generateToken(any())).thenReturn("jwt-case-ok");
+
+        AuthDto.LoginRequest loginReq = new AuthDto.LoginRequest();
+        loginReq.setEmail("  Alice@Example.com ");
+        loginReq.setPassword("password123");
+
+        AuthDto.AuthResponse res = userService.login(loginReq);
+        assertThat(res.getToken()).isEqualTo("jwt-case-ok");
+        assertThat(res.getEmail()).isEqualTo("alice@example.com");
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+    }
+
+    @Test
+    void passwordLoginStillWorksForExistingLocalAccountWithoutMutatingEmailVerified() {
+        User existing = new User("existing@example.com", "$2a$12$hash", "Existing User");
+        existing.setId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
+        existing.setActive(true);
+        existing.setEmailVerified(false);
+
+        when(userRepository.findByEmailIgnoreCase("existing@example.com")).thenReturn(Optional.of(existing));
+        when(jwtService.generateToken(any())).thenReturn("jwt-existing");
+
+        AuthDto.LoginRequest loginReq = new AuthDto.LoginRequest();
+        loginReq.setEmail("existing@example.com");
+        loginReq.setPassword("secret123");
+
+        AuthDto.AuthResponse res = userService.login(loginReq);
+        assertThat(res.getToken()).isEqualTo("jwt-existing");
+        assertThat(res.getEmail()).isEqualTo("existing@example.com");
+        assertThat(existing.isEmailVerified()).isFalse();
+        verify(userRepository, never()).save(any(User.class));
     }
 }

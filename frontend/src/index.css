@@ -103,13 +103,59 @@
   }
 }
 
+@keyframes orb-orbit-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
 @keyframes orb-breathe {
   0%, 100% {
     transform: scale(1);
-    opacity: 0.72;
+    opacity: 0.78;
   }
   50% {
-    transform: scale(1.06);
+    transform: scale(1.045);
+    opacity: 1;
+  }
+}
+
+@keyframes orb-listen-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0.12;
+  }
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+@keyframes orb-speak-ripple {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+@keyframes orb-thinking-pulse {
+  0%, 100% {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.04);
     opacity: 1;
   }
 }
@@ -118,8 +164,53 @@
   animation: orb-orbit 2.8s linear infinite;
 }
 
+.animate-orb-orbit-reverse {
+  animation: orb-orbit-reverse 4.2s linear infinite;
+}
+
 .animate-orb-breathe {
   animation: orb-breathe 3.6s ease-in-out infinite;
+}
+
+.animate-orb-listen-ring {
+  animation: orb-listen-ring 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-orb-speak-ripple {
+  animation: orb-speak-ripple 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-orb-speak-ripple-delayed {
+  animation: orb-speak-ripple 1.8s cubic-bezier(0.16, 1, 0.3, 1) 0.9s infinite;
+}
+
+.animate-orb-thinking {
+  animation: orb-thinking-pulse 1.9s ease-in-out infinite;
+}
+
+@keyframes elyqor-spinner-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes elyqor-spinner-reduced-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+.elyqor-spinner {
+  display: block;
+  transform-origin: center;
+  animation: elyqor-spinner-rotate 0.8s linear infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -130,6 +221,12 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .elyqor-spinner {
+    animation: elyqor-spinner-reduced-pulse 1.6s ease-in-out infinite !important;
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+    transform: none !important;
   }
 }
 

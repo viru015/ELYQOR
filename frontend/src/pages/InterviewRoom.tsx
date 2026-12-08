@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Clock,
   Flag,
-  Loader2,
   MessageSquare,
   Send,
   Sparkles,
@@ -18,6 +17,7 @@ import { TextArea } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/Progress";
 import { ConfirmDialog } from "@/components/ui/Dialog";
+import { Spinner } from "@/components/ui/Spinner";
 import { ErrorBanner, PageLoader } from "@/components/ui/States";
 import { EvaluationPanel } from "@/components/evaluation/EvaluationPanel";
 import { useToast } from "@/components/ui/Toast";
@@ -89,6 +89,8 @@ export default function InterviewRoom() {
   const [timerInitialized, setTimerInitialized] = useState(Boolean(initialState?.initialInterview));
 
   const submittingRef = useRef(false);
+  const advancingRef = useRef(false);
+  const endingRef = useRef(false);
   const timerEndedRef = useRef(false);
   const camera = useLocalCamera({ autoStart: true });
 
@@ -162,7 +164,8 @@ export default function InterviewRoom() {
   }, [id]);
 
   const handleEndInterview = useCallback(async () => {
-    if (!id || ending) return;
+    if (!id || endingRef.current || ending) return;
+    endingRef.current = true;
     setEnding(true);
     setError("");
     try {
@@ -172,6 +175,7 @@ export default function InterviewRoom() {
       navigate(`/completion/${id}`, { replace: true });
     } catch (err) {
       setError(extractMessage(err));
+      endingRef.current = false;
       setEnding(false);
     }
   }, [camera, ending, id, navigate]);
@@ -260,8 +264,10 @@ export default function InterviewRoom() {
   };
 
   const handleContinue = async () => {
-    if (advancing) return;
+    if (advancingRef.current || advancing) return;
     if (interviewCompleted) {
+      advancingRef.current = true;
+      setAdvancing(true);
       camera.stopCamera();
       navigate(`/completion/${id}`, { replace: true });
       return;
@@ -277,6 +283,7 @@ export default function InterviewRoom() {
       return;
     }
     if (!id) return;
+    advancingRef.current = true;
     setAdvancing(true);
     try {
       const report = await apiGetReport(id);
@@ -298,12 +305,12 @@ export default function InterviewRoom() {
         setValidationError("");
         setError("");
         setView("question");
+        advancingRef.current = false;
+        setAdvancing(false);
         return;
       }
     } catch {
       // Fall through to completion if session report recovery fails
-    } finally {
-      setAdvancing(false);
     }
     camera.stopCamera();
     navigate(`/completion/${id}`, { replace: true });
@@ -485,7 +492,7 @@ export default function InterviewRoom() {
                     aria-live="polite"
                     className="mt-5 flex items-center gap-3 rounded-xl border border-brand-200/80 bg-brand-50/60 px-4 py-3 text-xs font-medium text-brand-700 dark:border-brand-400/25 dark:bg-brand-500/15 dark:text-brand-200"
                   >
-                    <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+                    <Spinner size="sm" />
                     <span>
                       Saving your answer and running AI evaluation. Please wait before moving on...
                     </span>

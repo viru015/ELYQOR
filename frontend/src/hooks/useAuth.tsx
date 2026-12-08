@@ -32,9 +32,30 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+export function isJwtExpired(token: string | null | undefined, nowMs = Date.now()): boolean {
+  if (!token || typeof token !== "string") return false;
+  const parts = token.trim().split(".");
+  if (parts.length !== 3 || !parts[1]) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === "number" && payload.exp * 1000 <= nowMs;
+  } catch {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const initialToken = typeof localStorage !== "undefined" ? localStorage.getItem("mockmate_token") : null;
-  const initialUserRaw = typeof localStorage !== "undefined" ? localStorage.getItem("mockmate_user") : null;
+  const rawToken = typeof localStorage !== "undefined" ? localStorage.getItem("mockmate_token") : null;
+  const expiredOnLoad = isJwtExpired(rawToken);
+  if (expiredOnLoad && typeof localStorage !== "undefined") {
+    localStorage.removeItem("mockmate_token");
+    localStorage.removeItem("mockmate_user");
+  }
+  const initialToken = expiredOnLoad ? null : rawToken;
+  const initialUserRaw =
+    !expiredOnLoad && typeof localStorage !== "undefined" ? localStorage.getItem("mockmate_user") : null;
 
   const [user, setUser] = useState<User | null>(() => {
     try {

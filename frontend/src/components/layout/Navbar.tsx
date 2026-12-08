@@ -38,7 +38,7 @@ export function BrandMark({
       >
         <img
           src="/icon.png"
-          alt={iconOnly ? "Elyqor" : "Elyqor"}
+          alt={iconOnly ? "Elyqor" : ""}
           aria-hidden={iconOnly ? undefined : true}
           className="h-full w-full object-contain"
           loading="eager"

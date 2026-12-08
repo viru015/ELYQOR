@@ -1,18 +1,15 @@
-# MockMate — Integration Reconciliation Report
+# Elyqor — Integration Reconciliation Report
 
-**Branch:** `feature/hermes-backend`  
-**Commit:** `d4c1416` (fix: reconcile backend with frontend API contract)  
-**Date:** December 6, 2026 (IST, UTC+05:30)  
-**Counterpart:** Antigravity frontend branch `feature/antigravity-frontend`  
-**API Contract Baseline:** `docs/API_CONTRACT.md` commit `106d922`
+**Scope:** Backend & Frontend API Contract Alignment  
+**Component:** Backend API (`docs/API_CONTRACT.md`)
 
 ---
 
 ## 1. Summary
 
-This report documents the backend changes made to reconcile the MockMate backend
-with the actual frontend API expectations discovered in the Antigravity frontend
-implementation report (`docs/FRONTEND_IMPLEMENTATION_REPORT.md`).
+This report documents the backend updates made to reconcile the Elyqor backend
+with the frontend API expectations recorded in
+`docs/FRONTEND_IMPLEMENTATION_REPORT.md`.
 
 All four identified discrepancies were investigated, root causes confirmed,
 and fixes applied. Backend compilation and tests pass.
@@ -208,18 +205,17 @@ with full evaluation data.
 
 ## 7. Commit Summary
 
-**Branch:** `feature/hermes-backend`  
-**Commit:** `d4c1416`  
-**Message:** `fix: reconcile backend with frontend API contract`  
+**Status:** Committed to backend history  
+**Summary:** `fix: reconcile backend with frontend API contract`  
 **Files changed:** 10 files, 356 insertions, 56 deletions  
 **New file:** `backend/src/test/java/com/mockmate/backend/service/ProfileServiceTest.java`
 
 ---
 
-## 8. Coordination Notes for Antigravity
+## 8. Frontend Integration Notes
 
-The frontend agent should:
-1. Read `docs/API_CONTRACT.md` (commit `106d922`, updated in `d4c1416`)
+Frontend clients should ensure:
+1. Reference `docs/API_CONTRACT.md` for all endpoint request and response schemas
 2. The `QuestionSummary.isFollowUp` field now serializes as `"isFollowUp"` —
    the frontend's defensive `q.followUp ?? q.isFollowUp` reading continues to
    work

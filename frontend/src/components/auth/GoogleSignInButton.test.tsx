@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -61,15 +61,45 @@ describe("Google Sign-In integration on Login & Register", () => {
     vi.spyOn(googleRedirectAdapter, "navigate").mockImplementation(() => {});
   });
 
-  it("renders Continue with Google on both Login and Register alongside email/password forms", () => {
+  it("renders Continue with Google alongside email/password login on /login and enforces Google-only registration on /register", () => {
     const loginView = renderAuthRoute("/login");
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Email address/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Password/i)).toBeInTheDocument();
     loginView.unmount();
 
     renderAuthRoute("/register");
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument();
+    expect(screen.getByText("Create your Elyqor account securely with Google.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Full name/i)).toBeNull();
+    expect(screen.queryByLabelText(/Email address/i)).toBeNull();
+    expect(screen.queryByLabelText(/^Password/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
+  });
+
+  it("initiates Google OAuth flow from /register as well", async () => {
+    mocks.apiGetOAuthConfig.mockResolvedValue({
+      google: {
+        enabled: true,
+        configured: true,
+        clientId: "mock-google-client-id.apps.googleusercontent.com",
+        message: "Google Sign-In ready",
+      },
+    });
+
+    renderAuthRoute("/register");
+    fireEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+
+    await waitFor(
+      () => {
+        expect(googleRedirectAdapter.navigate).toHaveBeenCalledTimes(1);
+      },
+      { timeout: 4000 },
+    );
+    expect(vi.mocked(googleRedirectAdapter.navigate).mock.calls[0]![0]).toContain(
+      "https://accounts.google.com/o/oauth2/v2/auth",
+    );
   });
 
   it("shows clear configuration error without crashing when Google OAuth is unconfigured", async () => {
@@ -172,5 +202,53 @@ describe("Google Sign-In integration on Login & Register", () => {
     });
     expect(localStorage.getItem("mockmate_token")).toBe("jwt-from-google");
     expect(localStorage.getItem("mockmate_user")).toContain("alex@gmail.com");
+  });
+
+  it("resets Google button busy state on persisted pageshow (bfcache Back navigation) and cleans up listener on unmount", async () => {
+    mocks.apiGetOAuthConfig.mockResolvedValue({
+      google: {
+        enabled: true,
+        configured: true,
+        clientId: "mock-google-client-id.apps.googleusercontent.com",
+        message: "Google Sign-In ready",
+      },
+    });
+
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    const view = renderAuthRoute("/login");
+    const googleBtn = screen.getByRole("button", { name: "Continue with Google" });
+
+    fireEvent.click(googleBtn);
+    await waitFor(() => {
+      expect(googleRedirectAdapter.navigate).toHaveBeenCalledTimes(1);
+    });
+    expect(googleBtn).toBeDisabled();
+    expect(googleBtn).toHaveTextContent("Connecting to Google...");
+
+    // Non-persisted pageshow must not clear busy state prematurely
+    const nonPersisted = new Event("pageshow");
+    Object.defineProperty(nonPersisted, "persisted", { value: false });
+    act(() => {
+      window.dispatchEvent(nonPersisted);
+    });
+    expect(googleBtn).toBeDisabled();
+
+    // Persisted pageshow (browser Back from bfcache) resets state & ref so user can retry
+    const persisted = new Event("pageshow");
+    Object.defineProperty(persisted, "persisted", { value: true });
+    act(() => {
+      window.dispatchEvent(persisted);
+    });
+    expect(googleBtn).toBeEnabled();
+    expect(googleBtn).toHaveTextContent("Continue with Google");
+
+    fireEvent.click(googleBtn);
+    await waitFor(() => {
+      expect(googleRedirectAdapter.navigate).toHaveBeenCalledTimes(2);
+    });
+
+    view.unmount();
+    expect(removeSpy).toHaveBeenCalledWith("pageshow", expect.any(Function));
+    removeSpy.mockRestore();
   });
 });

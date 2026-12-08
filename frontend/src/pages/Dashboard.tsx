@@ -102,7 +102,7 @@ export default function Dashboard() {
 
   return (
     <AppShell>
-      {/* Cofounder Editorial Welcome Header */}
+      {/* Editorial Welcome Header */}
       <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-black/10 bg-white p-6 shadow-card dark:border-white/10 dark:bg-navy-900 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">

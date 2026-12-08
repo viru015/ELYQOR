@@ -81,12 +81,16 @@ class AuthControllerTest {
     }
 
     @Test
-    void emailPasswordLoginAndRegisterStillFunction() throws Exception {
+    void emailPasswordLoginWorksWhileRegisterReturnsDisabledError() throws Exception {
         when(userService.login(any())).thenReturn(
                 new AuthDto.AuthResponse("u-2", "jwt-local", "local@example.com", "Local User")
         );
-        when(userService.register(any())).thenReturn(
-                new AuthDto.AuthResponse("u-3", "jwt-reg", "reg@example.com", "Reg User")
+        when(userService.register(any())).thenThrow(
+                new BusinessException(
+                        HttpStatus.FORBIDDEN,
+                        "Email and password registration is temporarily unavailable. Please sign in with Google to create an account.",
+                        "REGISTRATION_DISABLED"
+                )
         );
 
         mockMvc.perform(post("/api/auth/login")
@@ -98,7 +102,15 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"reg@example.com\",\"password\":\"password123\",\"fullName\":\"Reg User\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("jwt-reg"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("REGISTRATION_DISABLED"))
+                .andExpect(jsonPath("$.message").value("Email and password registration is temporarily unavailable. Please sign in with Google to create an account."));
+
+        // Empty body is also rejected cleanly without creating a user
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("REGISTRATION_DISABLED"));
     }
 }

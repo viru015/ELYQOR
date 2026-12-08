@@ -33,32 +33,22 @@ public class UserService {
 
     @Transactional
     public AuthDto.AuthResponse register(AuthDto.RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new com.mockmate.backend.exception.BusinessException(
-                    org.springframework.http.HttpStatus.CONFLICT, "Email already registered", "EMAIL_EXISTS");
-        }
-        User user = new User(
-                request.getEmail(),
-                passwordEncoder.encode(request.getPassword()),
-                request.getFullName()
-        );
-        user = userRepository.save(user);
-        log.info("User registered: {}", user.getEmail());
-        String token = jwtService.generateToken(org.springframework.security.core.userdetails.User
-                .withUsername(user.getEmail()).password(user.getPasswordHash())
-                .authorities(user.getAuthorities()).build());
-        return new AuthDto.AuthResponse(user.getId().toString(), token, user.getEmail(), user.getFullName());
+        throw new com.mockmate.backend.exception.BusinessException(
+                org.springframework.http.HttpStatus.FORBIDDEN,
+                "Email and password registration is temporarily unavailable. Please sign in with Google to create an account.",
+                "REGISTRATION_DISABLED");
     }
 
     public AuthDto.AuthResponse login(AuthDto.LoginRequest request) {
-        userRepository.findByEmailIgnoreCase(request.getEmail().trim()).ifPresent(existing -> {
+        String normalizedEmail = request.getEmail().trim();
+        userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(existing -> {
             if (existing.getPasswordHash() == null || existing.getPasswordHash().isBlank()) {
                 throw new org.springframework.security.authentication.BadCredentialsException("Invalid email or password");
             }
         });
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
-        User user = userRepository.findByEmail(request.getEmail())
+                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword()));
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         if (!user.isActive()) {
             throw new com.mockmate.backend.exception.BusinessException(
@@ -71,7 +61,7 @@ public class UserService {
     }
 
     public User getUserByEmail(String email) {
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmailIgnoreCase(email.trim())
                 .orElseThrow(() -> new com.mockmate.backend.exception.ResourceNotFoundException("User", "email", email));
     }
 

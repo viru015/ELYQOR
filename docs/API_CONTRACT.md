@@ -608,13 +608,13 @@ All scores are 0–100, clamped and rounded to 2 decimal places by the backend.
 
 The default AI provider is **mock** (deterministic, template-based). Every response is tagged with `provider="mock"` in AI metadata. Mock evaluations are clearly identified as simulated/test evaluation — they are **not** real LLM results.
 
-A real OpenAI-compatible provider is available via environment variables (`AI_PROVIDER=openai-compatible`, `AI_BASE_URL`, `AI_API_KEY`) but is not configured by default.
+A configurable external LLM provider is available via environment variables (`AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`) and is not configured by default.
 
 **AI credentials are never exposed to the frontend.** The frontend communicates only with the Java backend; the backend calls the AI service server-side.
 
 ---
 
-## Integration Notes for Frontend (Antigravity)
+## Frontend Integration Notes
 
 1. **Base URL:** Use `http://localhost/api` (nginx proxies `/api` → `backend:8080`).
 2. **Auth header:** Send `Authorization: Bearer <token>` on all protected requests. Store the token from the register/login response in localStorage.
@@ -673,45 +673,43 @@ Allowed origins: `http://localhost:5173` (development), `http://localhost` (prod
 
 The AI provider is selected via the `AI_PROVIDER` environment variable:
 
-| Provider | `AI_PROVIDER` value | Description |
+| Mode | `AI_PROVIDER` value | Description |
 |---|---|---|
 | Mock (default) | `mock` | Deterministic template-based provider for development and tests only |
-| NVIDIA Nemotron | `nvidia` | Real NVIDIA Nemotron model via NVIDIA API Catalog |
-| OpenAI-compatible | `openai`, `openai-compatible` | OpenAI-compatible API |
+| Primary external engine | `nvidia` | External AI evaluation service integration |
+| Standard compatible endpoint | `openai`, `openai-compatible` | Configurable compatible HTTP endpoint |
 
-### NVIDIA Nemotron Provider
+### External AI Provider Configuration
 
-When `AI_PROVIDER=nvidia`, the following environment variables are required:
+When an external provider is enabled, configure these environment variables on the server:
 
-| Variable | Description | Example |
-|---|---|---|
-| `NVIDIA_API_KEY` | NVIDIA API key (server-side only) | `nvapi-xxxx` |
-| `NVIDIA_BASE_URL` | NVIDIA API base URL | `https://integrate.api.nvidia.com/v1` |
-| `NVIDIA_MODEL` | Nemotron model identifier | `nvidia/nemotron-4-340b-instruct` |
-| `AI_TIMEOUT_SECONDS` | Request timeout in seconds | `30` |
-| `AI_MAX_RETRIES` | Maximum retry attempts | `3` |
+| Variable | Description |
+|---|---|
+| `NVIDIA_API_KEY` | Provider API key (server-side only) |
+| `NVIDIA_BASE_URL` | Provider API base URL |
+| `NVIDIA_MODEL` | Configured model identifier |
+| `AI_TIMEOUT_SECONDS` | Request timeout in seconds (default `30`) |
+| `AI_MAX_RETRIES` | Maximum retry attempts (default `3`) |
 
-The NVIDIA provider:
-- Uses the NVIDIA API Catalog OpenAI-compatible chat completions endpoint
+The external provider adapter:
+- Runs strictly server-side behind `ai-service`
 - Never exposes API keys to the frontend
 - Never logs API keys or sensitive prompts
 - Implements bounded retries with exponential backoff
 - Handles rate limits (HTTP 429) and quota exhaustion (HTTP 402) distinctly
 - Returns structured JSON responses validated against Pydantic schemas
 
-### Zero-Cost-First Policy
+### Provider Fallback Policy
 
 - Mock provider is the default (`AI_PROVIDER=mock`) for development and tests
-- Real AI provider is only used when explicitly configured with valid credentials
-- The application never silently falls back to mock AI when a real provider fails
+- External AI provider is only used when explicitly configured with valid credentials
+- The application never silently falls back to mock AI when an external provider fails
 - Quota exhaustion returns clear errors, not silent fallbacks
 
 ---
 
-## Integration Notes for Frontend (Antigravity)
+## Frontend Integration Contract
 
-**Branch:** `feature/hermes-backend`  
-**Commit:** API contract documentation  
-**Location:** `docs/API_CONTRACT.md`
+**Document:** `docs/API_CONTRACT.md`
 
-The frontend agent (Antigravity) should read this document before implementing frontend changes. If any contract change is unavoidable, it will be communicated via this document and a commit on `feature/hermes-backend`.
+Frontend clients should reference this contract for payload schemas, error codes, and auth headers. If any contract change is required, this document is updated alongside the backend change.

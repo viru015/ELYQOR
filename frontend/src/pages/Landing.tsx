@@ -73,7 +73,7 @@ const WORKFLOW_STEPS = [
     headingPrimary: "Practice live with text",
     headingMuted: "or conversational voice",
     description:
-      "Write structured answers under a live session timer or converse naturally in Gemini Live Voice Studio with a local webcam preview and AI speaking orb.",
+      "Write structured answers under a live session timer or converse naturally in Live Voice Studio with a local webcam preview and AI speaking orb.",
     items: [
       { code: "2.1", label: "Adaptive follow-up questions on weak spots" },
       { code: "2.2", label: "Real-time AI interviewer orb & live captions" },
@@ -102,7 +102,7 @@ export default function Landing() {
     <div className="min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
       <Navbar variant="landing" />
 
-      {/* Cofounder-inspired Vivid Sky-Cerulean Hero */}
+      {/* Sky-Cerulean Hero */}
       <section className="cofounder-sky-band relative overflow-hidden text-white">
         <div
           aria-hidden="true"
@@ -172,7 +172,7 @@ export default function Landing() {
             </div>
           </div>
 
-          {/* Interactive Product OS Preview Window (Cofounder signature frame) */}
+          {/* Interactive Product Preview Window */}
           <div className="mx-auto mt-12 max-w-5xl rounded-2xl border border-white/35 bg-white/20 p-2 shadow-elevated backdrop-blur-md sm:p-3">
             <div className="overflow-hidden rounded-xl border border-black/10 bg-white text-ink-900 dark:border-white/15 dark:bg-navy-900 dark:text-paper-100">
               {/* Top Window Bar + Interactive Mode Switcher */}
@@ -263,7 +263,7 @@ export default function Landing() {
                       </div>
                       <p className="mt-4 text-sm font-medium text-white">Elyqor Voice Interviewer</p>
                       <p className="mt-0.5 font-mono text-[11px] text-brand-200">
-                        Gemini Live Free Tier · Synchronized orb
+                        Live Voice Interview · Synchronized orb
                       </p>
                     </div>
                     <div className="space-y-3 md:col-span-5">
@@ -385,7 +385,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Alternating Editorial Product Workflow (Cofounder 1.0 / 2.0 / 3.0 rhythm) */}
+      {/* Alternating Editorial Product Workflow */}
       <section
         id="how-it-works"
         className="border-y border-black/10 bg-white py-20 dark:border-white/10 dark:bg-navy-900"
@@ -526,7 +526,7 @@ export default function Landing() {
             <Button size="lg" asChild>
               <Link to={user ? "/configure" : "/register"}>
                 <Target className="h-4 w-4" aria-hidden="true" />
-                {user ? "Launch practice session" : "Create free account"}
+                {user ? "Launch practice session" : "Continue with Google"}
               </Link>
             </Button>
           </div>
