@@ -3,14 +3,14 @@ import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/Spinner";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-navy-950 disabled:pointer-events-none disabled:opacity-50 select-none active:translate-y-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-navy-950 disabled:pointer-events-none disabled:opacity-50 data-[loading=true]:opacity-85 data-[loading=true]:cursor-wait select-none active:translate-y-0",
   {
     variants: {
       variant: {
@@ -69,10 +69,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         ref={ref}
         disabled={disabled || loading}
+        aria-busy={loading ? "true" : undefined}
+        data-loading={loading ? "true" : undefined}
         className={cn(buttonVariants({ variant, size, className }))}
         {...props}
       >
-        {loading && <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />}
+        {loading && <Spinner size={size === "sm" ? "xs" : "sm"} />}
         {children}
       </Comp>
     );

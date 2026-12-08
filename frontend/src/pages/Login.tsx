@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail } from "lucide-react";
 import { GoogleSignInButton, useGoogleOAuthCallback } from "@/components/auth/GoogleSignInButton";
@@ -21,6 +21,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
+  const submittingRef = useRef(false);
 
   const redirectTo = (location.state as { from?: string } | null)?.from || "/dashboard";
 
@@ -48,9 +49,11 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || submitting || googlePending) return;
     setError("");
     if (!validate()) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const data = await apiLogin(email.trim(), password);
@@ -64,7 +67,7 @@ export default function Login() {
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(extractMessage(err));
-    } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

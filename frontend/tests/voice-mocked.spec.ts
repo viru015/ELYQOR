@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import crypto from "crypto";
 
 test.describe("Elyqor Voice Interview UI & Flow (Mocked WebSocket Bridge + API)", () => {
-  test("configures Gemini Live free-tier voice interview, connects mocked WebSocket bridge, toggles captions/mute, completes and views report", async ({
+  test("configures live voice interview, connects mocked WebSocket bridge, toggles captions/mute, completes and views report", async ({
     page,
   }) => {
     const email = `voicemock-${crypto.randomUUID().slice(0, 8)}@test.com`;
@@ -348,12 +348,14 @@ test.describe("Elyqor Voice Interview UI & Flow (Mocked WebSocket Bridge + API)"
 
     await page.goto("/configure", { waitUntil: "networkidle" });
     await page.click("button:has-text('Real-Time AI Voice')");
-    await expect(page.locator("text=Zero-cost voice provider selection")).toBeVisible();
+    await expect(page.getByText("Voice engine & service status")).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/Gemini|Free Tier|Nemotron|NVIDIA/i);
     await page.click("button:has-text('Start interview')");
     await page.waitForURL(`/voice-interview/${interviewId}`);
 
     await expect(page.locator("h1")).toContainText("Elyqor AI Interviewer");
-    await expect(page.locator("main").getByText("Gemini Live API (Free Tier)").first()).toBeVisible();
+    await expect(page.locator("main").getByText("Live Voice Interview").first()).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/Gemini|Free Tier|gemini-2\.5-flash/i);
     await page.click("button:has-text('Start voice interview')");
 
     await expect(page.getByRole("banner").getByText("Connected")).toBeVisible({ timeout: 10000 });

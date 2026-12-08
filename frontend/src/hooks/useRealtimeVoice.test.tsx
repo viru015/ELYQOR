@@ -133,7 +133,7 @@ describe("useRealtimeVoice startup lifecycle & WebSocket bridge", () => {
       vi.advanceTimersByTime(110);
     });
     expect(result.current.connectionState).toBe("error");
-    expect(result.current.error).toContain("Timed out waiting for Gemini Live session initialization");
+    expect(result.current.error).toContain("Timed out waiting for live voice session initialization");
     expect(getUserMedia).not.toHaveBeenCalled();
 
     // 2. Backend error frame (e.g. AUTH_FAILED or GEMINI_SETUP_FAILED)
@@ -174,7 +174,7 @@ describe("useRealtimeVoice startup lifecycle & WebSocket bridge", () => {
       sockets[3]!.onerror?.();
     });
     expect(result.current.connectionState).toBe("error");
-    expect(result.current.error).toContain("WebSocket connection failed");
+    expect(result.current.error).toContain("Live voice connection failed");
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
@@ -348,6 +348,111 @@ describe("useRealtimeVoice startup lifecycle & WebSocket bridge", () => {
       sources[0]!.onended?.();
     });
     expect(result.current.turnState).toBe("listening");
+  });
+
+  it("preserves gesture-unlocked AudioContext across connect, transmits only audio chunks (no video), and keeps ai_speaking active over echo candidate transcripts", async () => {
+    const fakeTrack = { kind: "audio", enabled: true, stop: vi.fn() } as unknown as MediaStreamTrack;
+    const fakeStream = {
+      getAudioTracks: () => [fakeTrack],
+      getVideoTracks: () => [],
+      getTracks: () => [fakeTrack],
+    } as unknown as MediaStream;
+    const getUserMedia = vi.fn().mockResolvedValue(fakeStream);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia },
+    });
+
+    const closeCtx = vi.fn().mockResolvedValue(undefined);
+    let createdCount = 0;
+    const sources: Array<{ onended: (() => void) | null; stop: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn>; buffer: unknown }> = [];
+    class FakeAudioContext {
+      state = "running";
+      sampleRate = 48000;
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn().mockResolvedValue(undefined);
+      close = closeCtx;
+      createAnalyser = vi.fn(() => ({
+        fftSize: 1024,
+        smoothingTimeConstant: 0.72,
+        frequencyBinCount: 512,
+        connect: vi.fn(),
+        getByteTimeDomainData: vi.fn((arr: Uint8Array) => arr.fill(128)),
+      }));
+      createMediaStreamSource = vi.fn(() => ({ connect: vi.fn(), disconnect: vi.fn() }));
+      createScriptProcessor = vi.fn(() => ({ connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null }));
+      createGain = vi.fn(() => ({ gain: { value: 0 }, connect: vi.fn() }));
+      createBuffer = vi.fn((_ch: number, len: number) => ({
+        duration: len / 24000,
+        getChannelData: () => new Float32Array(len),
+      }));
+      createBufferSource = vi.fn(() => {
+        const src = { onended: null as (() => void) | null, stop: vi.fn(), start: vi.fn(), connect: vi.fn(), buffer: null };
+        sources.push(src);
+        return src;
+      });
+      constructor() {
+        createdCount += 1;
+      }
+    }
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+
+    const { result } = renderHook(() => useRealtimeVoice({ interviewId: "iv-1", authToken: "jwt" }));
+
+    // Simulate click handler preparing AudioContext synchronously before connect()
+    act(() => {
+      result.current.preparePlaybackAudio();
+    });
+    expect(createdCount).toBe(1);
+
+    await act(async () => {
+      await result.current.connect(SAMPLE_SESSION);
+    });
+    // Must reuse gesture-unlocked AudioContext rather than closing and creating a blocked one
+    expect(createdCount).toBe(1);
+    expect(closeCtx).not.toHaveBeenCalled();
+
+    await act(async () => {
+      sockets[0]!.onmessage?.({ data: JSON.stringify({ type: "ready", provider: "gemini-live" }) } as MessageEvent);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Audio-only getUserMedia call: never requests camera/video
+    expect(getUserMedia).toHaveBeenCalledWith({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+    expect(getUserMedia.mock.calls[0]?.[0]).not.toHaveProperty("video");
+
+    // Incoming AI audio transitions turnState -> ai_speaking; spurious non-final CANDIDATE transcript must not drop ai_speaking while audio is playing
+    act(() => {
+      sockets[0]!.onmessage?.({
+        data: JSON.stringify({ type: "ai_audio", sampleRate: 24000, data: "AAAAAA==" }),
+      } as MessageEvent);
+    });
+    expect(result.current.turnState).toBe("ai_speaking");
+
+    act(() => {
+      sockets[0]!.onmessage?.({
+        data: JSON.stringify({
+          type: "transcript",
+          speaker: "CANDIDATE",
+          text: "...",
+          isFinal: false,
+        }),
+      } as MessageEvent);
+    });
+    expect(result.current.turnState).toBe("ai_speaking");
+
+    await act(async () => {
+      await result.current.disconnect();
+    });
+    expect(closeCtx).toHaveBeenCalledTimes(1);
   });
 });
 

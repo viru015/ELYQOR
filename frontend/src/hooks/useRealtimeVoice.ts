@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiSaveVoiceTranscripts } from "@/hooks/useAuth";
+import { scrubInternalTechTerms } from "@/lib/voiceLabels";
 import type { VoiceSessionResponse, VoiceTranscriptInput } from "@/types";
 
 export type MicPermissionState = "prompt" | "granted" | "denied" | "unsupported";
@@ -171,6 +172,10 @@ export function useRealtimeVoice({
   const micSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
   const aiAnalyserRef = useRef<AnalyserNode | null>(null);
+  const micEnvelopeRef = useRef(0);
+  const aiEnvelopeRef = useRef(0);
+  const lastPcmPeakRef = useRef<{ level: number; expiresAt: number }>({ level: 0, expiresAt: 0 });
+  const liveLevelsRef = useRef<{ ai: number; mic: number }>({ ai: 0, mic: 0 });
   const rafRef = useRef<number | null>(null);
   const connectTimeoutRef = useRef<number | null>(null);
   const connectAttemptRef = useRef(0);
@@ -228,61 +233,70 @@ export function useRealtimeVoice({
     }
   }, []);
 
-  const cleanupMediaAndSocket = useCallback(() => {
-    clearConnectTimeout();
-    sessionReadyRef.current = false;
-    pendingTurnCompleteRef.current = false;
+  const cleanupMediaAndSocket = useCallback(
+    (preserveAudioContext = false) => {
+      clearConnectTimeout();
+      sessionReadyRef.current = false;
+      pendingTurnCompleteRef.current = false;
 
-    if (rafRef.current != null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    stopScheduledAudio();
-    if (processorRef.current) {
-      try {
-        processorRef.current.onaudioprocess = null;
-        processorRef.current.disconnect();
-      } catch {
-        // ignore
+      if (rafRef.current != null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
-      processorRef.current = null;
-    }
-    if (micSourceRef.current) {
-      try {
-        micSourceRef.current.disconnect();
-      } catch {
-        // ignore
+      stopScheduledAudio();
+      if (processorRef.current) {
+        try {
+          processorRef.current.onaudioprocess = null;
+          processorRef.current.disconnect();
+        } catch {
+          // ignore
+        }
+        processorRef.current = null;
       }
-      micSourceRef.current = null;
-    }
-    micAnalyserRef.current = null;
-    aiAnalyserRef.current = null;
-    setAiAudioLevel(0);
-    setMicAudioLevel(0);
-    setAudioAutoplayBlocked(false);
+      if (micSourceRef.current) {
+        try {
+          micSourceRef.current.disconnect();
+        } catch {
+          // ignore
+        }
+        micSourceRef.current = null;
+      }
+      micAnalyserRef.current = null;
+      micEnvelopeRef.current = 0;
+      aiEnvelopeRef.current = 0;
+      lastPcmPeakRef.current = { level: 0, expiresAt: 0 };
+      liveLevelsRef.current = { ai: 0, mic: 0 };
+      setAiAudioLevel(0);
+      setMicAudioLevel(0);
 
-    if (wsRef.current) {
-      const ws = wsRef.current;
-      wsRef.current = null;
-      try {
-        ws.onopen = null;
-        ws.onmessage = null;
-        ws.onerror = null;
-        ws.onclose = null;
-        ws.close();
-      } catch {
-        // ignore
+      if (wsRef.current) {
+        const ws = wsRef.current;
+        wsRef.current = null;
+        try {
+          ws.onopen = null;
+          ws.onmessage = null;
+          ws.onerror = null;
+          ws.onclose = null;
+          ws.close();
+        } catch {
+          // ignore
+        }
       }
-    }
-    if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach((track) => track.stop());
-      micStreamRef.current = null;
-    }
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
-      audioCtxRef.current = null;
-    }
-  }, [clearConnectTimeout, stopScheduledAudio]);
+      if (micStreamRef.current) {
+        micStreamRef.current.getTracks().forEach((track) => track.stop());
+        micStreamRef.current = null;
+      }
+      if (!preserveAudioContext) {
+        aiAnalyserRef.current = null;
+        setAudioAutoplayBlocked(false);
+        if (audioCtxRef.current) {
+          audioCtxRef.current.close().catch(() => {});
+          audioCtxRef.current = null;
+        }
+      }
+    },
+    [clearConnectTimeout, stopScheduledAudio],
+  );
 
   const ensurePlaybackAudioContext = useCallback((): AudioContext | null => {
     if (typeof window === "undefined") return null;
@@ -303,7 +317,8 @@ export function useRealtimeVoice({
     audioCtxRef.current = ctx;
 
     const aiAnalyser = ctx.createAnalyser();
-    aiAnalyser.fftSize = 256;
+    aiAnalyser.fftSize = 1024;
+    aiAnalyser.smoothingTimeConstant = 0.72;
     aiAnalyser.connect(ctx.destination);
     aiAnalyserRef.current = aiAnalyser;
 
@@ -381,58 +396,15 @@ export function useRealtimeVoice({
     [interviewId],
   );
 
-  const enqueueAiAudio = useCallback(
-    (base64Pcm: string, sampleRate: number) => {
-      const ctx = ensurePlaybackAudioContext();
-      if (!ctx) return;
-      if (ctx.state === "suspended") {
-        setAudioAutoplayBlocked(true);
-        void ctx
-          .resume()
-          .then(() => setAudioAutoplayBlocked(false))
-          .catch(() => setAudioAutoplayBlocked(true));
-      }
-      const floats = base64ToFloat32(base64Pcm);
-      if (floats.length === 0) return;
-
-      const buffer = ctx.createBuffer(1, floats.length, sampleRate);
-      buffer.getChannelData(0).set(floats);
-
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      if (aiAnalyserRef.current) {
-        src.connect(aiAnalyserRef.current);
-      } else {
-        src.connect(ctx.destination);
-      }
-
-      const now = ctx.currentTime;
-      const startAt = Math.max(now + 0.02, nextPlayTimeRef.current);
-      nextPlayTimeRef.current = startAt + buffer.duration;
-      pendingTurnCompleteRef.current = false;
-      activeSourcesRef.current.push(src);
-      src.onended = () => {
-        const remaining = activeSourcesRef.current.filter((s) => s !== src);
-        activeSourcesRef.current = remaining;
-        if (remaining.length === 0 && pendingTurnCompleteRef.current && sessionReadyRef.current) {
-          pendingTurnCompleteRef.current = false;
-          setTurnState(isMutedRef.current ? "muted" : "listening");
-        }
-      };
-      src.start(startAt);
-    },
-    [ensurePlaybackAudioContext],
-  );
-
   const startLevelSampling = useCallback(() => {
     if (rafRef.current != null) return;
     let micBuf: Uint8Array | null = null;
     let aiBuf: Uint8Array | null = null;
-    let lastSampleAt = 0;
+    let lastReactEmitAt = 0;
 
-    const quantize = (rms: number) => {
-      if (rms < 0.02) return 0;
-      return Math.round(rms * 50) / 50;
+    const quantizeForUi = (rms: number) => {
+      if (rms < 0.015) return 0;
+      return Math.round(rms * 25) / 25;
     };
 
     const computeRms = (analyser: AnalyserNode | null, isMic: boolean): number => {
@@ -450,22 +422,102 @@ export function useRealtimeVoice({
         const v = (data[i]! - 128) / 128;
         sum += v * v;
       }
-      return quantize(Math.min(1, Math.sqrt(sum / data.length) * 3.2));
+      return Math.min(1, Math.sqrt(sum / data.length) * 3.8);
+    };
+
+    const smoothEnvelope = (prev: number, target: number) => {
+      const rate = target > prev ? 0.42 : 0.14;
+      const next = prev + (target - prev) * rate;
+      return next < 0.012 ? 0 : next;
     };
 
     const tick = (now: number) => {
       if (unmountedRef.current) return;
-      if (now - lastSampleAt >= 33) {
-        lastSampleAt = now;
-        const nextMic = isMutedRef.current ? 0 : computeRms(micAnalyserRef.current, true);
-        const nextAi = computeRms(aiAnalyserRef.current, false);
-        setMicAudioLevel((prev) => (prev === nextMic ? prev : nextMic));
-        setAiAudioLevel((prev) => (prev === nextAi ? prev : nextAi));
+
+      const rawMic = isMutedRef.current ? 0 : computeRms(micAnalyserRef.current, true);
+      const rawAnalyserAi = computeRms(aiAnalyserRef.current, false);
+      const fallbackAi =
+        activeSourcesRef.current.length > 0 && performance.now() < lastPcmPeakRef.current.expiresAt
+          ? lastPcmPeakRef.current.level
+          : 0;
+      const rawAi = Math.max(rawAnalyserAi, fallbackAi * 0.65);
+
+      const nextMic = smoothEnvelope(micEnvelopeRef.current, rawMic);
+      const nextAi = smoothEnvelope(aiEnvelopeRef.current, rawAi);
+      micEnvelopeRef.current = nextMic;
+      aiEnvelopeRef.current = nextAi;
+      liveLevelsRef.current = { ai: nextAi, mic: nextMic };
+
+      // Throttle React state updates (~12.5 Hz) to avoid 30-60fps parent tree re-renders
+      if (now - lastReactEmitAt >= 80) {
+        lastReactEmitAt = now;
+        const uiMic = quantizeForUi(nextMic);
+        const uiAi = quantizeForUi(nextAi);
+        setMicAudioLevel((prev) => (prev === uiMic ? prev : uiMic));
+        setAiAudioLevel((prev) => (prev === uiAi ? prev : uiAi));
       }
+
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
   }, []);
+
+  const enqueueAiAudio = useCallback(
+    (base64Pcm: string, sampleRate: number) => {
+      const ctx = ensurePlaybackAudioContext();
+      if (!ctx) return;
+      startLevelSampling();
+      if (ctx.state === "suspended") {
+        setAudioAutoplayBlocked(true);
+        void ctx
+          .resume()
+          .then(() => setAudioAutoplayBlocked(false))
+          .catch(() => setAudioAutoplayBlocked(true));
+      }
+      const floats = base64ToFloat32(base64Pcm);
+      if (floats.length === 0) return;
+
+      let sum = 0;
+      for (let i = 0; i < floats.length; i++) {
+        const sample = floats[i] ?? 0;
+        sum += sample * sample;
+      }
+      const chunkRms = Math.min(1, Math.sqrt(sum / floats.length) * 3.5);
+
+      const buffer = ctx.createBuffer(1, floats.length, sampleRate);
+      buffer.getChannelData(0).set(floats);
+
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      if (aiAnalyserRef.current) {
+        src.connect(aiAnalyserRef.current);
+      } else {
+        src.connect(ctx.destination);
+      }
+
+      const now = ctx.currentTime;
+      const startAt = Math.max(now + 0.02, nextPlayTimeRef.current);
+      const endAt = startAt + buffer.duration;
+      nextPlayTimeRef.current = endAt;
+      const totalLeadMs = Math.max(250, (endAt - now) * 1000 + 80);
+      lastPcmPeakRef.current = {
+        level: Math.max(chunkRms, 0.14),
+        expiresAt: performance.now() + totalLeadMs,
+      };
+      pendingTurnCompleteRef.current = false;
+      activeSourcesRef.current.push(src);
+      src.onended = () => {
+        const remaining = activeSourcesRef.current.filter((s) => s !== src);
+        activeSourcesRef.current = remaining;
+        if (remaining.length === 0 && pendingTurnCompleteRef.current && sessionReadyRef.current) {
+          pendingTurnCompleteRef.current = false;
+          setTurnState(isMutedRef.current ? "muted" : "listening");
+        }
+      };
+      src.start(startAt);
+    },
+    [ensurePlaybackAudioContext, startLevelSampling],
+  );
 
   const startMicrophoneCapture = useCallback(
     async (attemptId: number): Promise<boolean> => {
@@ -518,7 +570,8 @@ export function useRealtimeVoice({
         micSourceRef.current = micSource;
 
         const micAnalyser = ctx.createAnalyser();
-        micAnalyser.fftSize = 256;
+        micAnalyser.fftSize = 1024;
+        micAnalyser.smoothingTimeConstant = 0.72;
         micSource.connect(micAnalyser);
         micAnalyserRef.current = micAnalyser;
 
@@ -597,7 +650,9 @@ export function useRealtimeVoice({
             } else {
               activeCandidateRef.current = text;
               setActiveCandidateCaption(text);
-              setTurnState(isMutedRef.current ? "muted" : "listening");
+              if (activeSourcesRef.current.length === 0) {
+                setTurnState(isMutedRef.current ? "muted" : "listening");
+              }
             }
           } else {
             if (speaker === "AI") {
@@ -643,7 +698,7 @@ export function useRealtimeVoice({
           clearConnectTimeout();
           pendingTurnCompleteRef.current = false;
           serverErrorReceivedRef.current = true;
-          const msg = ev.message || "Voice session error.";
+          const msg = ev.message ? scrubInternalTechTerms(ev.message) : "Voice session error.";
           setError(msg);
           if (ev.quotaExceeded) {
             setQuotaExceeded(true);
@@ -681,7 +736,8 @@ export function useRealtimeVoice({
   const connect = useCallback(
     async (session: VoiceSessionResponse, isReconnect = false) => {
       const attemptId = ++connectAttemptRef.current;
-      cleanupMediaAndSocket();
+      // Preserve an existing gesture-unlocked AudioContext across preparePlaybackAudio() -> connect()
+      cleanupMediaAndSocket(true);
       setError("");
       setQuotaExceeded(false);
       serverErrorReceivedRef.current = false;
@@ -716,7 +772,7 @@ export function useRealtimeVoice({
         connectTimeoutRef.current = window.setTimeout(() => {
           if (unmountedRef.current || attemptId !== connectAttemptRef.current || sessionReadyRef.current) return;
           setError(
-            "Timed out waiting for Gemini Live session initialization. Please retry or switch to Text Mode.",
+            "Timed out waiting for live voice session initialization. Please retry or switch to Text Mode.",
           );
           setConnectionState("error");
           setTurnState("idle");
@@ -736,7 +792,7 @@ export function useRealtimeVoice({
           if (unmountedRef.current || attemptId !== connectAttemptRef.current) return;
           clearConnectTimeout();
           serverErrorReceivedRef.current = true;
-          setError("Voice WebSocket connection failed.");
+          setError("Live voice connection failed. Please retry or switch to Text Mode.");
           setConnectionState("error");
           setTurnState("idle");
           cleanupMediaAndSocket();
@@ -852,6 +908,7 @@ export function useRealtimeVoice({
     preparePlaybackAudio,
     resumePlaybackAudio,
     flushPendingTranscripts,
+    getLiveAudioLevels: () => liveLevelsRef.current,
     getUnsavedAndAllTranscripts: () => transcriptRef.current,
   };
 }

@@ -2,6 +2,7 @@ import * as React from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button, cn } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Spinner } from "@/components/ui/Spinner";
 
 export function Skeleton({ className }: { className?: string }) {
   return (
@@ -14,11 +15,15 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function PageLoader({ message = "Loading workspace..." }: { message?: string }) {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4">
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4"
+    >
       <div className="inline-flex items-center justify-center rounded-xl border border-black/10 bg-white px-3 py-2 dark:border-white/15">
         <img src="/logo.png" alt="Elyqor" className="h-11 w-auto object-contain" />
       </div>
-      <div className="h-6 w-6 animate-spin rounded-full border-[2.5px] border-brand-200 border-t-brand-500 dark:border-white/15 dark:border-t-brand-400" />
+      <Spinner size="lg" className="text-brand-500 dark:text-brand-400" />
       <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{message}</p>
     </div>
   );

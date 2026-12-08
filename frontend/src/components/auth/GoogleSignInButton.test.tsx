@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
@@ -202,5 +202,53 @@ describe("Google Sign-In integration on Login & Register", () => {
     });
     expect(localStorage.getItem("mockmate_token")).toBe("jwt-from-google");
     expect(localStorage.getItem("mockmate_user")).toContain("alex@gmail.com");
+  });
+
+  it("resets Google button busy state on persisted pageshow (bfcache Back navigation) and cleans up listener on unmount", async () => {
+    mocks.apiGetOAuthConfig.mockResolvedValue({
+      google: {
+        enabled: true,
+        configured: true,
+        clientId: "mock-google-client-id.apps.googleusercontent.com",
+        message: "Google Sign-In ready",
+      },
+    });
+
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    const view = renderAuthRoute("/login");
+    const googleBtn = screen.getByRole("button", { name: "Continue with Google" });
+
+    fireEvent.click(googleBtn);
+    await waitFor(() => {
+      expect(googleRedirectAdapter.navigate).toHaveBeenCalledTimes(1);
+    });
+    expect(googleBtn).toBeDisabled();
+    expect(googleBtn).toHaveTextContent("Connecting to Google...");
+
+    // Non-persisted pageshow must not clear busy state prematurely
+    const nonPersisted = new Event("pageshow");
+    Object.defineProperty(nonPersisted, "persisted", { value: false });
+    act(() => {
+      window.dispatchEvent(nonPersisted);
+    });
+    expect(googleBtn).toBeDisabled();
+
+    // Persisted pageshow (browser Back from bfcache) resets state & ref so user can retry
+    const persisted = new Event("pageshow");
+    Object.defineProperty(persisted, "persisted", { value: true });
+    act(() => {
+      window.dispatchEvent(persisted);
+    });
+    expect(googleBtn).toBeEnabled();
+    expect(googleBtn).toHaveTextContent("Continue with Google");
+
+    fireEvent.click(googleBtn);
+    await waitFor(() => {
+      expect(googleRedirectAdapter.navigate).toHaveBeenCalledTimes(2);
+    });
+
+    view.unmount();
+    expect(removeSpy).toHaveBeenCalledWith("pageshow", expect.any(Function));
+    removeSpy.mockRestore();
   });
 });

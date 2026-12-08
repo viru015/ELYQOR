@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from "react";
 import { Camera, CameraOff, Lock, RefreshCw, Video, VideoOff } from "lucide-react";
 import { Button, cn } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { Spinner } from "@/components/ui/Spinner";
 import type { CameraPermissionState, CameraStatus } from "@/hooks/useLocalCamera";
 
 export const LocalCameraPreview = memo(function LocalCameraPreview({
@@ -120,7 +121,9 @@ export const LocalCameraPreview = memo(function LocalCameraPreview({
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 px-4 py-6 text-center text-slate-300">
             <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200">
-              {permission === "denied" || status === "disconnected" || status === "error" ? (
+              {status === "requesting" ? (
+                <Spinner size="md" className="text-brand-300" />
+              ) : permission === "denied" || status === "disconnected" || status === "error" ? (
                 <CameraOff className="h-5 w-5 text-amber-300" aria-hidden="true" />
               ) : (
                 <Camera className="h-5 w-5 text-brand-300" aria-hidden="true" />
@@ -187,23 +190,26 @@ export const LocalCameraPreview = memo(function LocalCameraPreview({
             size="sm"
             variant={isStudio ? "outline" : "secondary"}
             onClick={onStart}
-            disabled={status === "requesting"}
+            loading={status === "requesting"}
             className={
               isStudio
                 ? "h-7 border-white/20 bg-white/10 px-2.5 text-xs text-white hover:bg-white/20"
                 : "h-7 px-2.5 text-xs"
             }
           >
-            {status === "error" || status === "disconnected" ? (
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Video className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {status === "error" || status === "disconnected"
-              ? "Retry camera"
-              : status === "off"
-                ? "Turn camera on"
-                : "Enable camera"}
+            {status !== "requesting" &&
+              (status === "error" || status === "disconnected" ? (
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Video className="h-3.5 w-3.5" aria-hidden="true" />
+              ))}
+            {status === "requesting"
+              ? "Enabling..."
+              : status === "error" || status === "disconnected"
+                ? "Retry camera"
+                : status === "off"
+                  ? "Turn camera on"
+                  : "Enable camera"}
           </Button>
         )}
       </div>

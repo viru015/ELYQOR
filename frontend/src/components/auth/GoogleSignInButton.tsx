@@ -106,11 +106,7 @@ export function useGoogleOAuthCallback({
       .catch((err) => {
         if (!mountedRef.current) return;
         onError(extractMessage(err));
-      })
-      .finally(() => {
-        if (mountedRef.current) {
-          onPendingChange(false);
-        }
+        onPendingChange(false);
       });
   }, [location.pathname, location.search, login, navigate, onError, onPendingChange, redirectTo, toast]);
 }
@@ -132,12 +128,25 @@ export function GoogleSignInButton({
 }) {
   const location = useLocation();
   const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
+
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        startingRef.current = false;
+        setStarting(false);
+      }
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   const isBusy = starting || externalLoading;
 
   const handleGoogleClick = async () => {
-    if (disabled || isBusy) return;
+    if (disabled || isBusy || startingRef.current) return;
     onError("");
+    startingRef.current = true;
     setStarting(true);
     try {
       const cfg = await apiGetOAuthConfig();
@@ -147,6 +156,7 @@ export function GoogleSignInButton({
           googleCfg?.message ||
             "Google Sign-In is not configured for this environment. Use email and password or set GOOGLE_CLIENT_ID.",
         );
+        startingRef.current = false;
         setStarting(false);
         return;
       }
@@ -160,6 +170,7 @@ export function GoogleSignInButton({
       googleRedirectAdapter.navigate(authorizeUrl);
     } catch (err) {
       onError(extractMessage(err));
+      startingRef.current = false;
       setStarting(false);
     }
   };
