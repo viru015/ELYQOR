@@ -1,6 +1,10 @@
 # Elyqor — AI-Powered Mock Interview Platform
 
+**🚀 Live Demo:** [https://elyqor-frontend.onrender.com](https://elyqor-frontend.onrender.com)
+
 Elyqor helps students, graduates, and working professionals prepare for technical, behavioral, and HR interviews through realistic interactive practice, structured evaluation, and measurable progress analytics.
+
+> **Note:** Initial requests after idle periods may take 30–60+ seconds while Render Free-tier services spin up from cold start.
 
 ## Key Features
 
@@ -10,6 +14,33 @@ Elyqor helps students, graduates, and working professionals prepare for technica
 - **Privacy-First Local Camera Preview:** Optional webcam preview operates strictly inside the candidate's browser (`getUserMedia`); video streams are never transmitted or stored.
 - **Analytics & Side-by-Side History Comparison:** Track overall score trends, strongest and weakest areas, and question-by-question reports across sessions.
 - **Secure Authentication:** Sign up with Google Sign-In or log in to an existing account using stateless JWT authentication.
+
+## Screenshots
+
+| Landing Page (Light Mode) | Dashboard |
+| :---: | :---: |
+| ![Elyqor Landing Page](docs/screenshots/landing-light.png) | ![Elyqor Dashboard](docs/screenshots/dashboard-light.png) |
+
+| Interview Setup | Text Interview |
+| :---: | :---: |
+| ![Elyqor Interview Setup](docs/screenshots/interview-setup-light.png) | ![Elyqor Text Interview](docs/screenshots/text-interview-light.png) |
+
+| Live Voice Interview Studio |
+| :---: |
+| ![Elyqor Voice Interview Studio](docs/screenshots/voice-interview-light.png) |
+
+## Deployment
+
+Elyqor is deployed in production on **Render** and backed by **Neon PostgreSQL**:
+
+- **Live Application:** [https://elyqor-frontend.onrender.com](https://elyqor-frontend.onrender.com)
+- **Production Architecture:**
+  - **React Frontend:** Static site (`Vite` + `TypeScript` + `Tailwind CSS`) hosted on Render.
+  - **Spring Boot Backend (Oregon):** Java 21 REST API, JWT/Google OAuth authentication, Flyway migrations, and real-time voice WebSocket bridge hosted on Render Oregon.
+  - **FastAPI AI Service:** Python microservice handling structured interview question generation, answer evaluation, and adaptive follow-ups.
+  - **Neon PostgreSQL:** Managed serverless PostgreSQL database with versioned Flyway migrations.
+
+> **Cold-Start Notice:** Because the production backend and AI service run on Render's Free tier, the first request after an idle period may take extra time while services wake up.
 
 ## Repository Structure
 
@@ -108,4 +139,4 @@ All production secrets and external service settings must be provided strictly t
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE) for details.
