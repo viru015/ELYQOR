@@ -80,7 +80,7 @@ export function ThemeToggle({ tone = "auto" }: { tone?: "auto" | "light" }) {
         "inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors",
         lightGlass
           ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
-          : "border-black/10 bg-white text-ink-600 hover:bg-paper-100 hover:text-ink-900 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white",
+          : "border-black/15 bg-white/35 text-ink-700 backdrop-blur-md hover:bg-white/60 hover:text-ink-950 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white",
       )}
     >
       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -99,7 +99,6 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -114,23 +113,13 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
-  useEffect(() => {
-    if (variant !== "landing") return;
-    const onScroll = () => setScrolled(window.scrollY > 36);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [variant]);
-
-  const overSkyHero = variant === "landing" && !scrolled;
+  const overSkyHero = false;
 
   return (
     <header
       className={cn(
         "no-print sticky top-0 z-30 transition-colors duration-200",
-        overSkyHero
-          ? "border-b border-white/15 bg-[#1b86de]/90 text-white backdrop-blur-md"
-          : "border-b border-black/10 bg-paper-100/90 text-ink-900 backdrop-blur-md dark:border-white/10 dark:bg-navy-900/95 dark:text-white",
+        "border-b border-black/10 bg-white/45 text-ink-950 backdrop-blur-md dark:border-white/10 dark:bg-navy-950/45 dark:text-white",
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -146,7 +135,7 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                 "hidden items-center divide-x rounded-lg border px-1 py-1 lg:flex",
                 overSkyHero
                   ? "divide-white/20 border-white/25 bg-white/15 text-white backdrop-blur-md"
-                  : "divide-black/10 border-black/10 bg-white/80 text-ink-600 shadow-card dark:divide-white/10 dark:border-white/10 dark:bg-white/5 dark:text-slate-300",
+                  : "divide-black/10 border-black/10 bg-white/40 text-ink-700 shadow-card backdrop-blur-md dark:divide-white/10 dark:border-white/10 dark:bg-white/5 dark:text-slate-300",
               )}
             >
               <a
@@ -181,7 +170,7 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
             user && (
               <nav
                 aria-label="Primary navigation"
-                className="hidden items-center gap-1 rounded-xl border border-black/10 bg-white/85 p-1 shadow-card dark:border-white/10 dark:bg-white/[0.04] lg:flex"
+                className="hidden items-center gap-1 rounded-full border border-black/10 bg-white/40 p-1 shadow-card backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06] lg:flex"
               >
                 {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
                   const active = location.pathname === to;
@@ -190,10 +179,10 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                       key={to}
                       to={to}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                        "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                         active
-                          ? "bg-ink-900 text-white shadow-xs dark:bg-brand-500 dark:text-white"
-                          : "text-ink-600 hover:bg-paper-100 hover:text-ink-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white",
+                          ? "bg-[#111111]/85 text-white shadow-xs backdrop-blur-sm dark:bg-white/85 dark:text-[#111111]"
+                          : "text-ink-700 hover:bg-white/50 hover:text-ink-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white",
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -217,7 +206,7 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                   "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
                   overSkyHero
                     ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
-                    : "border-black/10 bg-white text-ink-700 hover:bg-paper-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10",
+                    : "border-black/15 bg-white/35 text-ink-700 backdrop-blur-md hover:bg-white/60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15",
                 )}
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-md bg-brand-500 text-[11px] font-semibold text-white">
@@ -243,7 +232,7 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
                   "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors",
                   overSkyHero
                     ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
-                    : "border-black/10 bg-white text-ink-600 hover:bg-paper-100 hover:text-ink-900 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white",
+                    : "border-black/15 bg-white/35 text-ink-700 backdrop-blur-md hover:bg-white/60 hover:text-ink-950 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15 dark:hover:text-white",
                 )}
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -266,7 +255,7 @@ export function Navbar({ variant = "app" }: { variant?: "landing" | "app" }) {
               <Button
                 size="sm"
                 asChild
-                className={overSkyHero ? "bg-white text-ink-950 hover:bg-paper-100 dark:bg-white dark:text-ink-950" : undefined}
+                className="rounded-full bg-[#111111]/85 px-4 text-white backdrop-blur-md hover:bg-[#111111] dark:bg-white/85 dark:text-[#111111] dark:hover:bg-white"
               >
                 <Link to="/register">Get started</Link>
               </Button>

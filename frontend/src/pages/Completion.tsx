@@ -76,7 +76,7 @@ export default function Completion() {
 
   return (
     <AppShell maxWidth="4xl">
-      <Card padding="lg" className="overflow-hidden">
+      <Card padding="lg" className="overflow-hidden border-black/10 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-navy-900/90">
         <CardContent className="space-y-8">
           <div className="flex flex-col items-center text-center">
             <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -143,20 +143,24 @@ export default function Completion() {
           </div>
 
           <div className="flex flex-col justify-center gap-3 sm:flex-row">
-            <Button size="lg" asChild>
+            <Button
+              size="lg"
+              asChild
+              className="rounded-full bg-[#111111] px-6 text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+            >
               <Link to={`/report/${id}`}>
                 <FileText className="h-4 w-4" aria-hidden="true" />
                 View detailed report
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>
-            <Button variant="secondary" size="lg" asChild>
+            <Button variant="secondary" size="lg" asChild className="rounded-full px-5">
               <Link to="/configure">
                 <PlusCircle className="h-4 w-4" aria-hidden="true" />
                 Start another interview
               </Link>
             </Button>
-            <Button variant="outline" size="lg" asChild>
+            <Button variant="outline" size="lg" asChild className="rounded-full border-black/15 px-5 dark:border-white/15">
               <Link to="/dashboard">Back to dashboard</Link>
             </Button>
           </div>

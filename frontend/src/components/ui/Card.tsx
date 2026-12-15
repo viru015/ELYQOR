@@ -16,7 +16,7 @@ export function Card({ className, padding = "md", interactive = false, children,
   return (
     <div
       className={cn(
-        "rounded-2xl border border-black/10 bg-white shadow-card dark:border-white/10 dark:bg-navy-900",
+        "rounded-2xl border border-black/10 bg-white/55 shadow-card backdrop-blur-md dark:border-white/15 dark:bg-navy-900/55",
         interactive &&
           "transition-all duration-150 hover:-translate-y-px hover:border-black/20 hover:shadow-elevated dark:hover:border-brand-400/35",
         pad,

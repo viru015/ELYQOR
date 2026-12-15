@@ -414,6 +414,7 @@ export default function VoiceInterviewRoom() {
               size="sm"
               onClick={() => setConfirmEndOpen(true)}
               disabled={completing}
+              className="rounded-full px-4"
             >
               <PhoneOff className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">End interview</span>

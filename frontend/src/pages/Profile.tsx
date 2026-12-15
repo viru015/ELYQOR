@@ -159,32 +159,37 @@ export default function Profile() {
 
   return (
     <AppShell maxWidth="4xl">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-black/10 bg-white p-0.5 dark:border-white/15">
-              <img src="/icon.png" alt="" aria-hidden="true" className="h-full w-full object-contain" />
-            </span>
-            <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
-              ELYQOR PROFILE
+      <section className="mb-8 space-y-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-black/15 bg-white p-0.5 dark:border-white/15 dark:bg-navy-900">
+                <img src="/icon.png" alt="" aria-hidden="true" className="h-full w-full object-contain" />
+              </span>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-400">
+                ELYQOR PROFILE
+              </p>
+            </div>
+            <h1 className="mt-1.5 text-3xl font-medium tracking-[-0.03em] text-ink-950 dark:text-white sm:text-4xl">
+              Profile
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-500 dark:text-slate-400">
+              Keep your target role, skills, and defaults up to date so Elyqor tailors generated questions to you.
             </p>
           </div>
-          <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
-            Profile
-          </h1>
-          <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-            Keep your target role, skills, and defaults up to date so Elyqor tailors generated questions to you.
-          </p>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <Button variant="outline" asChild className="rounded-full border-black/15 px-5 dark:border-white/15">
+              <Link to="/dashboard">Back to dashboard</Link>
+            </Button>
+            <Button
+              asChild
+              className="rounded-full bg-[#111111] px-5 text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+            >
+              <Link to="/configure">Start interview</Link>
+            </Button>
+          </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          <Button variant="outline" asChild>
-            <Link to="/dashboard">Back to dashboard</Link>
-          </Button>
-          <Button asChild>
-            <Link to="/configure">Start interview</Link>
-          </Button>
-        </div>
-      </div>
+      </section>
 
       {error && <ErrorBanner message={error} onRetry={loadProfile} className="mb-6" />}
 
@@ -445,7 +450,12 @@ export default function Profile() {
                 <span className="text-slate-500 dark:text-slate-400">Profile is up to date</span>
               )}
             </div>
-            <Button type="submit" loading={saving} size="lg">
+            <Button
+              type="submit"
+              loading={saving}
+              size="lg"
+              className="rounded-full bg-[#111111] px-6 text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+            >
               {!saving && <Save className="h-4 w-4" aria-hidden="true" />}
               {saving ? "Saving..." : "Save preferences"}
             </Button>

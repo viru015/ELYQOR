@@ -351,8 +351,8 @@ export default function InterviewRoom() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
-      {/* Focused Dark Navy Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-navy-900 text-white">
+      {/* Focused Editorial Header */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#111111] text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-4">
             <Link to="/dashboard" className="shrink-0" aria-label="Return to dashboard">
@@ -390,7 +390,7 @@ export default function InterviewRoom() {
               size="sm"
               onClick={() => setConfirmEndOpen(true)}
               disabled={evaluating || ending}
-              className="border-red-400/40 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-white"
+              className="rounded-full border-red-400/40 bg-red-500/10 px-4 text-red-200 hover:bg-red-500/20 hover:text-white"
             >
               End interview
             </Button>
@@ -557,7 +557,12 @@ export default function InterviewRoom() {
                         ? "The AI interviewer prepared a contextual follow-up question."
                         : "Ready for the next question in your session."}
                   </p>
-                  <Button onClick={handleContinue} loading={advancing} size="lg" className="w-full sm:w-auto">
+                  <Button
+                    onClick={handleContinue}
+                    loading={advancing}
+                    size="lg"
+                    className="w-full rounded-full bg-[#111111] px-6 text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90 sm:w-auto"
+                  >
                     {interviewCompleted
                       ? "View completion summary"
                       : isQuestionFollowUp(nextQuestion)

@@ -99,84 +99,60 @@ export default function Landing() {
   const [activeTab, setActiveTab] = useState<ShowcaseTab>("text");
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
+    <div className="min-h-screen flex flex-col bg-transparent text-[var(--mm-text)]">
       <Navbar variant="landing" />
 
-      {/* Sky-Cerulean Hero */}
-      <section className="cofounder-sky-band relative overflow-hidden text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,255,255,0.22),transparent_65%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[#F5F5F3]/20 dark:to-[#0B0E15]/40"
-        />
-
-        <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>AI-powered interview preparation</span>
-              <span className="opacity-50">·</span>
-              <span className="font-mono text-[11px] opacity-90">Text + Real-Time Voice</span>
+      {/* Wild-inspired Open Editorial Hero over Global Pixel Backdrop */}
+      <section className="bg-transparent">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-7">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/45 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-700 backdrop-blur-md dark:border-white/15 dark:bg-navy-900/45 dark:text-slate-300">
+                <Sparkles className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
+                <span>AI Interview Studio · Text + Voice</span>
+              </div>
+              <h1 className="text-4xl font-medium tracking-[-0.04em] text-ink-950 dark:text-white sm:text-6xl lg:text-[4.25rem] lg:leading-[1.0]">
+                PRACTICE, ENGINEERED.
+              </h1>
             </div>
-
-            <h1 className="text-4xl font-medium tracking-[-0.03em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.12)] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
-              Prepare smarter.{" "}
-              <span className="text-white/80">Interview with confidence.</span>
-            </h1>
-
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
-              Practice realistic technical and behavioral interviews tailored to your target role,
-              get instant structured AI evaluation on every answer, and track measurable progress
-              over time.
-            </p>
-
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button
-                size="lg"
-                asChild
-                className="w-full bg-white text-ink-950 shadow-elevated hover:bg-paper-100 dark:bg-white dark:text-ink-950 sm:w-auto"
-              >
-                <Link to={user ? "/configure" : "/register"}>
-                  {user ? "Start new interview" : "Start practicing free"}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                asChild
-                className="w-full border-white/30 bg-white/15 text-white backdrop-blur-md hover:border-white/50 hover:bg-white/25 hover:text-white dark:border-white/30 dark:bg-white/15 dark:text-white sm:w-auto"
-              >
-                <Link to={user ? "/dashboard" : "/login"}>
-                  {user ? "Open dashboard" : "Sign in"}
-                </Link>
-              </Button>
-            </div>
-
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-white/90">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-200" aria-hidden="true" />
-                Adaptive follow-up questions
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-200" aria-hidden="true" />
-                5-criteria scoring rubric
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-200" aria-hidden="true" />
-                Local-only camera + AI orb studio
-              </span>
+            <div className="space-y-5 lg:col-span-5">
+              <p className="text-base leading-relaxed text-ink-700 dark:text-slate-200">
+                Realistic technical and behavioral interviews tailored to your role, with instant
+                5-criteria scoring and measurable progress over time.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  size="lg"
+                  asChild
+                  className="rounded-full bg-[#111111]/85 px-6 text-white backdrop-blur-md hover:bg-[#111111] dark:bg-white/85 dark:text-[#111111] dark:hover:bg-white"
+                >
+                  <Link to={user ? "/configure" : "/register"}>
+                    {user ? "Start new interview" : "Start practicing free"}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  asChild
+                  className="rounded-full border-black/15 bg-white/35 px-6 backdrop-blur-md hover:bg-white/60 dark:border-white/15 dark:bg-navy-900/45"
+                >
+                  <Link to={user ? "/dashboard" : "/login"}>
+                    {user ? "Open dashboard" : "Sign in"}
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
 
+          {/* Open breathing space for the full-viewport interactive pixel wave */}
+          <div className="h-16 sm:h-24" aria-hidden="true" />
+
           {/* Interactive Product Preview Window */}
-          <div className="mx-auto mt-12 max-w-5xl rounded-2xl border border-white/35 bg-white/20 p-2 shadow-elevated backdrop-blur-md sm:p-3">
-            <div className="overflow-hidden rounded-xl border border-black/10 bg-white text-ink-900 dark:border-white/15 dark:bg-navy-900 dark:text-paper-100">
+          <div className="mx-auto max-w-6xl">
+            <div className="overflow-hidden rounded-2xl border border-black/10 bg-white/50 text-ink-900 shadow-card backdrop-blur-md dark:border-white/15 dark:bg-navy-900/50 dark:text-paper-100">
               {/* Top Window Bar + Interactive Mode Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-paper-50 px-4 py-2.5 dark:border-white/10 dark:bg-navy-950/60">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white/40 px-4 py-2.5 backdrop-blur-md dark:border-white/10 dark:bg-navy-950/40">
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" aria-hidden="true" />
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" aria-hidden="true" />
@@ -368,13 +344,15 @@ export default function Landing() {
           {CAPABILITIES.map(({ code, icon: Icon, title, description }) => (
             <div
               key={title}
-              className="group rounded-2xl border border-black/10 bg-white p-6 shadow-card transition-all duration-150 hover:-translate-y-px hover:border-black/20 hover:shadow-elevated dark:border-white/10 dark:bg-navy-900 dark:hover:border-brand-400/35"
+              className="group rounded-2xl border border-black/10 bg-white/45 p-6 shadow-card backdrop-blur-md transition-all duration-150 hover:-translate-y-px hover:border-black/20 hover:bg-white/65 hover:shadow-elevated dark:border-white/15 dark:bg-navy-900/45 dark:hover:border-brand-400/35"
             >
               <div className="mb-4 flex items-center justify-between">
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 bg-paper-50 text-ink-900 dark:border-white/10 dark:bg-white/5 dark:text-brand-300">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span className="font-mono text-xs text-ink-400">{code}</span>
+                <span className="inline-flex h-6 items-center rounded bg-[#111111] px-1.5 font-mono text-[10px] font-medium text-white dark:bg-white dark:text-[#111111]">
+                  {code}
+                </span>
               </div>
               <h3 className="text-base font-medium text-ink-900 dark:text-white">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-500 dark:text-slate-400">
@@ -388,7 +366,7 @@ export default function Landing() {
       {/* Alternating Editorial Product Workflow */}
       <section
         id="how-it-works"
-        className="border-y border-black/10 bg-white py-20 dark:border-white/10 dark:bg-navy-900"
+        className="border-y border-black/10 bg-white/35 py-20 backdrop-blur-sm dark:border-white/10 dark:bg-navy-900/35"
       >
         <div className="mx-auto max-w-6xl space-y-20 px-4 sm:px-6 lg:px-8">
           {WORKFLOW_STEPS.map((step, idx) => (
@@ -511,8 +489,8 @@ export default function Landing() {
       </section>
 
       {/* Evaluation Rubric Section + Editorial Paper Footer */}
-      <section id="evaluation" className="bg-grid-paper mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-black/10 bg-white p-8 shadow-elevated dark:border-white/10 dark:bg-navy-900 sm:p-10">
+      <section id="evaluation" className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-black/10 bg-white/50 p-8 shadow-elevated backdrop-blur-md dark:border-white/15 dark:bg-navy-900/50 sm:p-10">
           <div className="flex flex-col justify-between gap-6 border-b border-black/10 pb-8 dark:border-white/10 lg:flex-row lg:items-end">
             <div className="max-w-xl">
               <p className="font-mono text-xs uppercase tracking-wider text-ink-400">
@@ -523,7 +501,11 @@ export default function Landing() {
                 <span className="text-ink-500 dark:text-slate-400">across five core signals.</span>
               </h2>
             </div>
-            <Button size="lg" asChild>
+            <Button
+              size="lg"
+              asChild
+              className="rounded-full bg-[#111111] px-6 text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+            >
               <Link to={user ? "/configure" : "/register"}>
                 <Target className="h-4 w-4" aria-hidden="true" />
                 {user ? "Launch practice session" : "Continue with Google"}
@@ -543,7 +525,9 @@ export default function Landing() {
                 key={name}
                 className="rounded-xl border border-black/10 bg-paper-50 p-4 dark:border-white/10 dark:bg-navy-950/60"
               >
-                <span className="font-mono text-[11px] text-ink-400">0{i + 1}</span>
+                <span className="inline-flex h-5 items-center rounded bg-[#111111] px-1.5 font-mono text-[10px] font-medium text-white dark:bg-white dark:text-[#111111]">
+                  0{i + 1}
+                </span>
                 <p className="mt-2 text-sm font-medium text-ink-900 dark:text-white">{name}</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-500 dark:text-slate-400">
                   {detail}
@@ -554,7 +538,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="mt-auto border-t border-black/10 bg-white px-4 py-8 dark:border-white/10 dark:bg-navy-900 sm:px-6 lg:px-8">
+      <footer className="mt-auto border-t border-black/10 bg-white/40 px-4 py-8 backdrop-blur-md dark:border-white/10 dark:bg-navy-900/40 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <BrandMark size="sm" />
           <p className="font-mono text-xs text-ink-400">

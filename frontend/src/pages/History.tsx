@@ -7,14 +7,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input, Select } from "@/components/ui/Input";
 import { Badge, getScoreRating, getStatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/States";
+import { getCachedData, setCachedData } from "@/lib/swrCache";
 import { apiListInterviews, extractMessage } from "@/hooks/useAuth";
 import type { InterviewSummary } from "@/types";
 
 const PAGE_SIZE = 10;
 
 export default function History() {
-  const [interviews, setInterviews] = useState<InterviewSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedInterviews = getCachedData<InterviewSummary[]>("interviews");
+  const [interviews, setInterviews] = useState<InterviewSummary[]>(cachedInterviews ?? []);
+  const [loading, setLoading] = useState(!cachedInterviews);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
@@ -26,11 +28,13 @@ export default function History() {
   const [compareSecondId, setCompareSecondId] = useState("");
 
   const loadHistory = useCallback(async () => {
-    setLoading(true);
+    if (!getCachedData("interviews")) setLoading(true);
     setError("");
     try {
       const list = await apiListInterviews();
-      setInterviews(Array.isArray(list) ? list : []);
+      const normalized = Array.isArray(list) ? list : [];
+      setInterviews(normalized);
+      setCachedData("interviews", normalized);
     } catch (err) {
       setError(extractMessage(err));
     } finally {
@@ -96,25 +100,31 @@ export default function History() {
 
   return (
     <AppShell>
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
-            SESSION ARCHIVE
-          </p>
-          <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
-            Interview history
-          </h1>
-          <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-            Review past attempts, inspect detailed AI reports, or resume in-progress sessions.
-          </p>
+      <section className="mb-8 space-y-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-400">
+              SESSION ARCHIVE
+            </p>
+            <h1 className="mt-1.5 text-3xl font-medium tracking-[-0.03em] text-ink-950 dark:text-white sm:text-4xl">
+              Interview history
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-500 dark:text-slate-400">
+              Review past attempts, inspect detailed AI reports, or resume in-progress sessions.
+            </p>
+          </div>
+          <Button
+            asChild
+            size="lg"
+            className="rounded-full bg-[#111111] px-6 text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+          >
+            <Link to="/configure">
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              New interview
+            </Link>
+          </Button>
         </div>
-        <Button asChild size="lg">
-          <Link to="/configure">
-            <PlusCircle className="h-4 w-4" aria-hidden="true" />
-            New interview
-          </Link>
-        </Button>
-      </div>
+      </section>
 
       {error && <ErrorBanner message={error} onRetry={loadHistory} className="mb-6" />}
 

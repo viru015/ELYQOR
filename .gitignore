@@ -33,6 +33,7 @@ compose-up.log
 backend/target/
 frontend/dist/
 frontend/node_modules/
+.cloudflare/
 
 # Test artifacts
 frontend/test-results/

@@ -73,47 +73,39 @@ export default function Login() {
   };
 
   return (
-    <div className="bg-grid-paper min-h-screen flex flex-col bg-[var(--mm-bg)] text-[var(--mm-text)]">
+    <div className="min-h-screen flex flex-col bg-transparent text-[var(--mm-text)]">
       <Navbar variant="app" />
       <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
-        <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-black/10 bg-white shadow-elevated dark:border-white/15 dark:bg-navy-900 md:grid-cols-12">
-          <div className="cofounder-sky-band relative hidden flex-col justify-between p-8 text-white md:col-span-5 md:flex">
-            <div className="relative mb-4">
-              <img
-                src="/logo.png"
-                alt="Elyqor"
-                className="h-8 w-8 object-contain"
-                loading="eager"
-              />
-            </div>
+        <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-black/10 bg-white/55 shadow-elevated backdrop-blur-md dark:border-white/15 dark:bg-navy-900/55 md:grid-cols-12">
+          <div className="relative hidden flex-col justify-between border-r border-black/10 bg-white/40 p-8 text-ink-950 backdrop-blur-md dark:border-white/10 dark:bg-[#111111]/75 dark:text-white md:col-span-5 md:flex">
             <div className="relative">
-              <div className="mb-5 inline-flex items-center rounded-xl bg-white px-3 py-2">
-                <img src="/logo.png" alt="Elyqor" className="h-10 w-auto object-contain" />
+              <div className="mb-5 inline-flex items-center rounded-xl border border-black/10 bg-white/80 px-3 py-2 dark:border-white/15 dark:bg-white">
+                <img src="/logo.png" alt="Elyqor" className="h-9 w-auto object-contain" />
               </div>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-white/80">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-500 dark:text-slate-400">
                 ELYQOR WORKSPACE
               </p>
-              <h2 className="mt-3 text-2xl font-medium leading-snug text-white">
+              <h2 className="mt-3 text-2xl font-medium leading-snug tracking-[-0.02em] text-ink-950 dark:text-white">
                 Pick up right where you left off.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-white/85">
+              <p className="mt-3 text-sm leading-relaxed text-ink-600 dark:text-slate-300">
                 Review past interview reports, inspect weak areas, and launch your next practice session.
               </p>
             </div>
-            <ul className="relative space-y-2.5 text-xs text-white/90">
+            <ul className="relative space-y-2.5 text-xs text-ink-700 dark:text-slate-300">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Structured AI answer scoring
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Structured AI answer scoring
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Voice Studio & local camera check
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Voice Studio & local camera check
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-200" /> Full question-wise reports
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Full question-wise reports
               </li>
             </ul>
           </div>
 
-          <Card padding="lg" className="border-0 rounded-none shadow-none md:col-span-7">
+          <Card padding="lg" className="border-0 rounded-none bg-transparent shadow-none backdrop-blur-none dark:bg-transparent md:col-span-7">
             <div className="mb-6">
               <div className="mb-4 inline-flex items-center rounded-xl border border-black/10 bg-white px-2.5 py-1.5 dark:border-white/15 md:hidden">
                 <img src="/logo.png" alt="Elyqor" className="h-8 w-auto object-contain" />
@@ -171,7 +163,13 @@ export default function Login() {
                 </div>
               )}
 
-              <Button type="submit" loading={submitting} disabled={googlePending} className="w-full" size="lg">
+              <Button
+                type="submit"
+                loading={submitting}
+                disabled={googlePending}
+                className="w-full rounded-full bg-[#111111] text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+                size="lg"
+              >
                 {submitting ? "Signing in..." : "Sign in"}
                 {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </Button>

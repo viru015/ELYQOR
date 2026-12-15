@@ -158,15 +158,19 @@ export default function Report() {
             </div>
           </div>
           <div className="no-print flex flex-wrap items-center gap-2.5">
-            <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
+            <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")} className="rounded-full border-black/15 px-4 dark:border-white/15">
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               Back to dashboard
             </Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Button variant="outline" size="sm" onClick={() => window.print()} className="rounded-full border-black/15 px-4 dark:border-white/15">
               <Printer className="h-4 w-4" aria-hidden="true" />
               Print
             </Button>
-            <Button size="sm" asChild>
+            <Button
+              size="sm"
+              asChild
+              className="rounded-full bg-[#111111] px-4 text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+            >
               <Link
                 to="/configure"
                 state={{

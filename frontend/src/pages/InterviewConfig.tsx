@@ -210,17 +210,19 @@ export default function InterviewConfig() {
 
   return (
     <AppShell maxWidth="5xl">
-      <div className="mb-8">
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-400">
-          SESSION SETUP · STEP 01
-        </p>
-        <h1 className="mt-1 text-2xl font-medium tracking-[-0.025em] text-ink-900 dark:text-white sm:text-3xl">
-          Configure your mock interview
-        </h1>
-        <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-          Tailor role, seniority, difficulty, and pacing. Elyqor generates opening questions and adaptive follow-ups from your settings.
-        </p>
-      </div>
+      <section className="mb-8 space-y-5">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-400">
+            SESSION SETUP · STEP 01
+          </p>
+          <h1 className="mt-1.5 text-3xl font-medium tracking-[-0.03em] text-ink-950 dark:text-white sm:text-4xl">
+            Configure your mock interview
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-500 dark:text-slate-400">
+            Tailor role, seniority, difficulty, and pacing. Elyqor generates opening questions and adaptive follow-ups from your settings.
+          </p>
+        </div>
+      </section>
 
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12" noValidate>
         <div className="space-y-6 lg:col-span-8">
@@ -620,7 +622,12 @@ export default function InterviewConfig() {
                   </div>
                 )}
 
-                <Button type="submit" loading={submitting} size="lg" className="w-full">
+                <Button
+                  type="submit"
+                  loading={submitting}
+                  size="lg"
+                  className="w-full rounded-full bg-[#111111] text-white hover:bg-black/85 dark:bg-white dark:text-[#111111] dark:hover:bg-white/90"
+                >
                   {submitting ? "Preparing questions..." : "Start interview"}
                   {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 </Button>

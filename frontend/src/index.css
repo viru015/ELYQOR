@@ -4,9 +4,9 @@
 
 @layer base {
   :root {
-    --mm-bg: #f5f5f3;
+    --mm-bg: #ffffff;
     --mm-surface: #ffffff;
-    --mm-surface-muted: #ecece8;
+    --mm-surface-muted: #f5f5f3;
     --mm-border: rgba(31, 31, 30, 0.1);
     --mm-text: #1f1f1e;
     --mm-text-muted: #6e6e6a;

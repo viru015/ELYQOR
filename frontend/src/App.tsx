@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "@/components/layout/AppShell";
+import { GlobalPixelBackdrop } from "@/components/ui/GlobalPixelBackdrop";
 import { PageLoader } from "@/components/ui/States";
 
 const Landing = lazy(() => import("@/pages/Landing"));
@@ -17,14 +18,17 @@ const History = lazy(() => import("@/pages/History"));
 
 export default function App() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[var(--mm-bg)]">
-          <PageLoader message="Loading Elyqor..." />
-        </div>
-      }
-    >
-      <Routes>
+    <div className="relative min-h-screen bg-[var(--mm-bg)] text-[var(--mm-text)]">
+      <GlobalPixelBackdrop />
+      <div className="relative z-10">
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-transparent">
+              <PageLoader message="Loading Elyqor..." />
+            </div>
+          }
+        >
+          <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -95,5 +99,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+      </div>
+    </div>
   );
 }
