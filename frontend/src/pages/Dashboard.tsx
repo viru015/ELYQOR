@@ -15,6 +15,7 @@ import { Badge, getScoreRating, getStatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/States";
+import { Spinner } from "@/components/ui/Spinner";
 import { getCachedData, setCachedData } from "@/lib/swrCache";
 import {
   apiGetDashboard,
@@ -146,15 +147,28 @@ export default function Dashboard() {
       {error && <ErrorBanner message={error} onRetry={fetchData} className="mb-6" />}
 
       {loading ? (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-28 w-full" />
+        <div className="space-y-6" role="status" aria-live="polite">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-black/10 bg-white/50 px-4 py-2 text-xs font-medium text-ink-700 backdrop-blur-md dark:border-white/15 dark:bg-navy-900/50 dark:text-slate-200">
+            <Spinner size="xs" className="text-[#2563EB]" />
+            <span>Loading dashboard analytics...</span>
+          </div>
+          <div className="grid overflow-hidden rounded-2xl border border-black/10 bg-white/40 backdrop-blur-md dark:border-white/15 dark:bg-navy-900/40 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-black/10 dark:lg:divide-white/10">
+            {["01", "02", "03", "04"].map((idx) => (
+              <div key={idx} className="space-y-3 p-5">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-3 w-24 rounded-md" />
+                  <span className="inline-flex h-5 items-center rounded bg-[#111111]/75 px-1.5 font-mono text-[10px] text-white dark:bg-white/80 dark:text-[#111111]">
+                    {idx}
+                  </span>
+                </div>
+                <Skeleton className="h-8 w-16 rounded-lg" />
+                <Skeleton className="h-3 w-32 rounded-md" />
+              </div>
             ))}
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Skeleton className="h-72 lg:col-span-2" />
-            <Skeleton className="h-72" />
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Skeleton className="h-72 lg:col-span-8" />
+            <Skeleton className="h-72 lg:col-span-4" />
           </div>
         </div>
       ) : (

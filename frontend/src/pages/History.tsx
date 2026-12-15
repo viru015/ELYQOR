@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input, Select } from "@/components/ui/Input";
 import { Badge, getScoreRating, getStatusBadge } from "@/components/ui/Badge";
 import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui/States";
+import { Spinner } from "@/components/ui/Spinner";
 import { getCachedData, setCachedData } from "@/lib/swrCache";
 import { apiListInterviews, extractMessage } from "@/hooks/useAuth";
 import type { InterviewSummary } from "@/types";
@@ -129,10 +130,25 @@ export default function History() {
       {error && <ErrorBanner message={error} onRetry={loadHistory} className="mb-6" />}
 
       {loading ? (
-        <div className="space-y-3">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-16 w-full" />
-          ))}
+        <div className="space-y-4" role="status" aria-live="polite">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-black/10 bg-white/50 px-4 py-2 text-xs font-medium text-ink-700 backdrop-blur-md dark:border-white/15 dark:bg-navy-900/50 dark:text-slate-200">
+            <Spinner size="xs" className="text-[#2563EB]" />
+            <span>Loading interview history...</span>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-black/10 bg-white/45 backdrop-blur-md dark:border-white/15 dark:bg-navy-900/45">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between gap-4 border-b border-black/10 px-6 py-4 last:border-b-0 dark:border-white/10"
+              >
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-44 rounded-md" />
+                  <Skeleton className="h-3 w-28 rounded-md" />
+                </div>
+                <Skeleton className="h-8 w-24 rounded-full" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : interviews.length === 0 ? (
         <EmptyState

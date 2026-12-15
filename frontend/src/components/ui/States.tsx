@@ -7,7 +7,10 @@ import { Spinner } from "@/components/ui/Spinner";
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div
-      className={cn("animate-pulse rounded-xl bg-slate-200/80 dark:bg-white/10", className)}
+      className={cn(
+        "animate-pulse rounded-2xl border border-black/10 bg-white/40 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06]",
+        className,
+      )}
       aria-hidden="true"
     />
   );
@@ -20,7 +23,7 @@ export function PageLoader({ message = "Loading workspace..." }: { message?: str
       aria-live="polite"
       className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4"
     >
-      <div className="inline-flex items-center justify-center rounded-xl border border-black/10 bg-white px-3 py-2 dark:border-white/15">
+      <div className="inline-flex items-center justify-center rounded-xl border border-black/10 bg-white/60 px-3 py-2 backdrop-blur-md dark:border-white/15 dark:bg-white/10">
         <img src="/logo.png" alt="Elyqor" className="h-11 w-auto object-contain" />
       </div>
       <Spinner size="lg" className="text-brand-500 dark:text-brand-400" />
